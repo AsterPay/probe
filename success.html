@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Probe — Subscription Activated</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%231D9E75'/%3E%3C/svg%3E">
+  <style>
+    :root { --green: #1D9E75; --green-dark: #085041; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0A0A0A; --text: #EDEDED; --sub: #A3A3A3; } body { background: var(--bg); color: var(--text); } .sub { color: var(--sub); } }
+    @media (prefers-color-scheme: light) { :root { --bg: #FAFAFA; --text: #171717; --sub: #525252; } }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: var(--bg); color: var(--text); text-align: center; padding: 20px; }
+    .box { max-width: 420px; }
+    .check { width: 64px; height: 64px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; font-size: 28px; color: #fff; }
+    h1 { font-size: 24px; margin-bottom: 12px; }
+    .sub { font-size: 14px; color: var(--sub); margin-bottom: 32px; line-height: 1.6; }
+    a { display: inline-block; padding: 12px 28px; background: var(--green); color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
+    a:hover { background: var(--green-dark); }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="check">&#10003;</div>
+    <h1>You're all set!</h1>
+    <p class="sub">Your monitoring subscription is now active. We'll start auditing your API and email you when something changes.</p>
+    <a href="/">Back to Probe</a>
+  </div>
+</body>
+</html>

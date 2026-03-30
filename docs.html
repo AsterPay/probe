@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Probe Docs — API Compliance Monitoring</title>
+  <meta name="description" content="Documentation for Probe — continuous compliance monitoring for AI agent APIs. Learn about checks, scoring, badges, and the REST API.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%231D9E75'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0A0A0A;--bg2:#141414;--bg3:#1C1C1C;--tx:#EDEDED;--tx2:#A3A3A3;--tx3:#666;--bd:#262626;--g:#1D9E75;--gd:#085041;}
+    @media(prefers-color-scheme:light){:root{--bg:#FAFAFA;--bg2:#FFF;--bg3:#F5F5F5;--tx:#171717;--tx2:#525252;--tx3:#999;--bd:#E5E5E5;}}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);line-height:1.7;}
+    .mono{font-family:'JetBrains Mono',monospace;}
+    nav{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:0.5px solid var(--bd);}
+    .logo{font-weight:700;font-size:16px;text-decoration:none;color:var(--tx);display:flex;align-items:center;gap:8px;}
+    .logo::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--g);}
+    .wrap{max-width:680px;margin:40px auto;padding:0 24px 80px;}
+    h1{font-size:28px;font-weight:700;margin-bottom:8px;}
+    h2{font-size:20px;font-weight:600;margin:40px 0 12px;padding-top:24px;border-top:0.5px solid var(--bd);}
+    h3{font-size:16px;font-weight:600;margin:24px 0 8px;}
+    p,.desc{font-size:14px;color:var(--tx2);margin-bottom:12px;}
+    code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg3);padding:2px 6px;border-radius:4px;}
+    pre{background:var(--bg3);border:0.5px solid var(--bd);border-radius:8px;padding:16px;overflow-x:auto;margin:12px 0 20px;}
+    pre code{background:none;padding:0;font-size:12px;color:var(--tx);}
+    table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px;}
+    th{text-align:left;font-weight:600;padding:8px 12px;border-bottom:1px solid var(--bd);color:var(--tx3);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;}
+    td{padding:8px 12px;border-bottom:0.5px solid var(--bd);}
+    .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;background:rgba(29,158,117,0.12);color:var(--g);}
+    a{color:var(--g);}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">Probe</a>
+  <a href="/#pricing" style="font-size:13px;color:var(--tx2);text-decoration:none;">Pricing</a>
+</nav>
+<div class="wrap">
+  <h1>Documentation</h1>
+  <p class="desc">Probe is a continuous compliance monitoring tool for AI agent APIs. It runs 23 automated checks and scores your API 0–100.</p>
+
+  <h2>Quick start</h2>
+  <p>No account needed. Paste any <code>https://</code> URL on the <a href="/">homepage</a> and click <strong>Run free audit</strong>.</p>
+
+  <h2 id="the-23-checks">The 23 checks</h2>
+  <p>Every audit runs these checks against your API:</p>
+  <table>
+    <thead><tr><th>Check</th><th>What it tests</th><th>Max score</th></tr></thead>
+    <tbody>
+      <tr><td>SSL / TLS</td><td>Valid HTTPS certificate</td><td>10</td></tr>
+      <tr><td>x402 discovery</td><td><code>/.well-known/x402.json</code> with valid accepts/facilitator</td><td>10</td></tr>
+      <tr><td>Agent identity</td><td><code>/agent.json</code> per A2A protocol</td><td>10</td></tr>
+      <tr><td>llms.txt</td><td>Machine-readable LLM instructions file</td><td>5</td></tr>
+      <tr><td>security.txt</td><td><code>/.well-known/security.txt</code> contact info</td><td>5</td></tr>
+      <tr><td>CORS</td><td>Access-Control-Allow-Origin headers for agent access</td><td>5</td></tr>
+      <tr><td>Security headers</td><td>Critical: X-Content-Type-Options, HSTS, CSP. Bonus: X-Frame-Options, Referrer-Policy</td><td>10</td></tr>
+      <tr><td>Response time</td><td>Average latency across 3 requests (&lt;500ms = pass)</td><td>10</td></tr>
+      <tr><td>MCP server</td><td>Model Context Protocol endpoint discovery</td><td>5</td></tr>
+      <tr><td>API endpoints</td><td>Scans common paths (/v1/, /api/, /health, etc.)</td><td>10</td></tr>
+      <tr><td>Error handling</td><td>Proper 404 responses for unknown paths</td><td>5</td></tr>
+      <tr><td>x402 compliance</td><td>402 Payment Required responses on protected endpoints</td><td>5</td></tr>
+      <tr><td>Rate limiting</td><td>X-RateLimit headers present</td><td>5</td></tr>
+      <tr><td>Documentation</td><td>/docs or /api-docs endpoint exists</td><td>5</td></tr>
+      <tr><td>robots.txt AI crawlers</td><td>AI crawler directives (GPTBot, ClaudeBot, Google-Extended, etc.)</td><td>10</td></tr>
+      <tr><td>AI plugin manifest</td><td><code>/.well-known/ai-plugin.json</code> for ChatGPT/LLM integration</td><td>5</td></tr>
+      <tr><td>OpenAPI spec</td><td>Machine-readable OpenAPI/Swagger specification with paths, auth, servers</td><td>10</td></tr>
+      <tr><td>Privacy / GDPR</td><td>Privacy policy page or GDPR data deletion endpoint</td><td>10</td></tr>
+      <tr><td>Status / Health</td><td>Health check or status page for uptime monitoring</td><td>5</td></tr>
+      <tr><td>EU AI Act disclosure</td><td>Model card, AI disclosure, or risk classification endpoint</td><td>10</td></tr>
+      <tr><td>Travel Rule (FATF)</td><td>VASP disclosure, TRISA/TRP/OpenVASP endpoint, threshold declaration</td><td>10</td></tr>
+      <tr><td>A2A Protocol (Google)</td><td>A2A-compliant Agent Card with skills, capabilities, auth, streaming</td><td>10</td></tr>
+      <tr><td>Wallet trust</td><td>On-chain wallet verification via x402 payTo — sanctions, ERC-8004, age, activity</td><td>5</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Scoring &amp; grades</h2>
+  <table>
+    <thead><tr><th>Grade</th><th>Score range</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>A+</strong></td><td>95–100</td><td>Fully compliant, production-ready</td></tr>
+      <tr><td><strong>A</strong></td><td>85–94</td><td>Minor issues only</td></tr>
+      <tr><td><strong>B</strong></td><td>70–84</td><td>Some improvements needed</td></tr>
+      <tr><td><strong>C</strong></td><td>50–69</td><td>Significant gaps</td></tr>
+      <tr><td><strong>D / F</strong></td><td>0–49</td><td>Major compliance failures</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Probe Score Badge</h2>
+  <p>Add a live badge to your README showing your latest Probe score:</p>
+  <pre><code>[![Probe Score](https://getprobe.xyz/api/badge/YOUR-DOMAIN)](https://getprobe.xyz/report/YOUR-REPORT-ID)</code></pre>
+  <p>The badge updates automatically after each audit.</p>
+
+  <h2>API endpoints</h2>
+
+  <h3><span class="tag">POST</span> /api/audit</h3>
+  <p>Run a full audit on a URL.</p>
+  <pre><code>curl -X POST https://getprobe.xyz/api/audit \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://your-api.xyz"}'</code></pre>
+  <p>Example response:</p>
+  <pre><code>{
+  "id": "probe_abc123",
+  "url": "https://your-api.xyz",
+  "score": 85,
+  "grade": "A",
+  "label": "Listing-ready · 2 non-critical fixes remaining",
+  "timestamp": "2026-03-27T14:30:00Z",
+  "engine": { "version": "probe@2.2.0", "checkSet": "default-23@2026-03-30" },
+  "summary": { "pass": 11, "warn": 1, "fail": 2 },
+  "checks": [
+    { "id": "ssl", "name": "SSL / TLS", "status": "pass", "value": "Valid HTTPS", "score": 10, "maxScore": 10 },
+    { "id": "x402", "name": "x402 discovery", "status": "pass", "value": "/.well-known/x402.json found", "score": 10, "maxScore": 10 },
+    { "id": "sec_headers", "name": "Security headers", "status": "pass", "value": "4/5 — critical headers OK", "score": 8, "maxScore": 10 },
+    { "id": "cors", "name": "CORS headers", "status": "pass", "value": "origin: * (open)", "score": 5, "maxScore": 5 },
+    { "id": "mcp", "name": "MCP server", "status": "fail", "value": "Not found", "score": 0, "maxScore": 5 },
+    { "id": "rate_limit", "name": "Rate limiting", "status": "warn", "value": "No rate-limit headers", "score": 3, "maxScore": 5 }
+  ],
+  "findings": [
+    {
+      "severity": "critical", "title": "MCP server failed", "description": "Not found",
+      "check_id": "mcp",
+      "fix": { "title": "Expose MCP endpoint", "steps": ["Implement MCP server at /mcp..."], "code": "// ...", "docs": "https://modelcontextprotocol.io" }
+    },
+    {
+      "severity": "warning", "title": "Rate limiting needs attention", "description": "No rate-limit headers",
+      "check_id": "rate_limit",
+      "fix": { "title": "Add rate limiting", "steps": ["Set rate limits per IP..."], "code": "// ...", "docs": "https://www.npmjs.com/package/express-rate-limit" }
+    }
+  ]
+}</code></pre>
+
+  <h3><span class="tag">GET</span> /api/report/:id</h3>
+  <p>Retrieve a saved audit report by its ID. Returns the same format as the audit response above.</p>
+
+  <h3><span class="tag">GET</span> /api/badge/:domain</h3>
+  <p>Returns an SVG badge with the latest score for a domain. Use in your README:</p>
+  <pre><code>&lt;img src="https://getprobe.xyz/api/badge/your-api.xyz" alt="Probe Score" /&gt;</code></pre>
+
+  <h3><span class="tag">GET</span> /api/leaderboard</h3>
+  <p>Returns the top 20 audited APIs sorted by score.</p>
+  <pre><code>[
+  { "domain": "api.example.com", "score": 92, "grade": "A", "reportId": "probe_abc123", "auditedAt": "2026-03-27T14:30:00Z" },
+  ...
+]</code></pre>
+
+  <h2>Engine versioning</h2>
+  <p>Every audit response includes engine metadata for traceability:</p>
+  <pre><code>"engine": {
+  "version": "probe@2.2.0",
+  "checkSet": "default-23@2026-03-30"
+}</code></pre>
+  <p>Each check also includes <code>maxScore</code> so you can see exactly how points are distributed (e.g. <code>"score": 8, "maxScore": 10</code>).</p>
+
+  <h2 id="cicd">CI/CD integration</h2>
+  <p>Fail your build if your API drops below a compliance threshold. Here's a GitHub Actions example:</p>
+  <pre><code># .github/workflows/probe-check.yml
+name: Probe Compliance Check
+on: [push, pull_request]
+
+jobs:
+  compliance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Probe audit
+        run: |
+          REPORT=$(curl -s -X POST https://getprobe.xyz/api/audit \
+            -H "Content-Type: application/json" \
+            -d '{"url": "${{ vars.API_URL }}"}')
+
+          SCORE=$(echo "$REPORT" | jq -r '.score')
+          GRADE=$(echo "$REPORT" | jq -r '.grade')
+          FAILURES=$(echo "$REPORT" | jq -r '.summary.fail')
+
+          echo "Probe score: $SCORE ($GRADE)"
+          echo "Critical failures: $FAILURES"
+
+          if [ "$FAILURES" -gt 0 ]; then
+            echo "::error::Probe found $FAILURES critical failures"
+            echo "$REPORT" | jq '.findings[] | select(.severity=="critical")'
+            exit 1
+          fi
+
+          if [ "$SCORE" -lt 70 ]; then
+            echo "::error::Probe score $SCORE is below threshold (70)"
+            exit 1
+          fi
+
+          echo "✅ Probe compliance check passed ($GRADE)"</code></pre>
+  <p>Set <code>API_URL</code> in your repository variables (Settings → Variables). Adjust the score threshold to match your compliance requirements.</p>
+  <p>The same pattern works for <strong>GitLab CI</strong>, <strong>CircleCI</strong>, or any CI system that can run <code>curl</code> + <code>jq</code>.</p>
+
+  <h2>Rate limits</h2>
+  <p>Free tier: max <strong>10 audits per IP per day</strong>. Paid plans have higher limits. The API returns <code>429 Too Many Requests</code> if you exceed the limit.</p>
+  <p>Private, internal, and metadata URLs (127.0.0.0/8, 10.0.0.0/8, 169.254.x.x, etc.) are blocked for security.</p>
+
+  <h2>Monitoring plans</h2>
+  <p>Free users get 1 audit/day via the UI (10/day via API). Paid plans add continuous monitoring with email alerts. See <a href="/#pricing">pricing</a>.</p>
+
+  <h2>Security &amp; privacy</h2>
+  <p>Probe only makes standard HTTP requests to publicly accessible endpoints. We never:</p>
+  <ul style="margin:8px 0 16px 20px;font-size:14px;color:var(--tx2);">
+    <li>Store request/response bodies or API keys</li>
+    <li>Attempt authentication or access protected resources</li>
+    <li>Share individual audit data with third parties</li>
+    <li>Retain raw API responses beyond the audit session</li>
+  </ul>
+  <p>Audit metadata (scores, check results) is retained for your plan's history period (Free: 7 days, Starter: 30 days, Pro: 90 days, Team: 1 year) and then deleted. Infrastructure runs on Cloudflare (edge functions) and Supabase (PostgreSQL). Email alerts via Resend. All data encrypted in transit (TLS) and at rest.</p>
+  <p>For paying customers, we're happy to sign a basic DPA or security addendum. Contact us at <a href="mailto:contact@getprobe.xyz">contact@getprobe.xyz</a>.</p>
+
+  <h2>FAQ</h2>
+
+  <h3>What is AI agent API monitoring?</h3>
+  <p>AI agent API monitoring is the practice of continuously checking your agent's API endpoints for compliance with emerging standards (x402, ERC-8004), security best practices (CORS, HSTS, CSP), and operational health (response times, error handling). As AI agents increasingly connect to payments, identity, and onchain services, monitoring ensures your endpoints stay compliant and secure.</p>
+
+  <h3>How is Probe different from uptime monitoring?</h3>
+  <p>Traditional uptime monitors check if your server responds with HTTP 200. Probe goes deeper: it validates x402 payment disclosures, ERC-8004 agent identity, security headers, llms.txt, MCP endpoints, rate limiting, and 8 more compliance-specific checks. It's purpose-built for the AI agent ecosystem.</p>
+
+  <h3>What does Probe check for?</h3>
+  <p>Probe runs <a href="#the-23-checks">23 automated checks</a> covering SSL/TLS, x402 discovery, agent identity, llms.txt, security.txt, CORS, security headers, response time, MCP server, API endpoints, error handling, x402 payment compliance, rate limiting, documentation, robots.txt, AI plugin, OpenAPI, privacy, health, EU AI Act, Travel Rule, A2A Protocol, and wallet trust.</p>
+
+  <h3>Is Probe free?</h3>
+  <p>Yes. Free users get 1 audit per day with all 23 checks and an instant report. No account or credit card needed. Paid plans add continuous monitoring (every 1–12 hours), email alerts, and history.</p>
+
+  <h3>Does Probe store my API data?</h3>
+  <p>No. Probe only makes read-only GET/HEAD requests to your public endpoints. We never store request bodies, response payloads, or API keys. Only audit metadata (score, check results, timestamps) is persisted.</p>
+
+  <h3>What is an x402 check?</h3>
+  <p>x402 is an emerging standard for AI agent trust and payment disclosure. Probe auto-discovers your <code>/.well-known/x402.json</code> file and validates that it contains correct accepts, facilitator, and pricing metadata.</p>
+
+  <h3>Can I use Probe with any API?</h3>
+  <p>Yes. Probe works with any publicly accessible HTTPS endpoint. It's optimized for AI agent APIs but can audit any REST API for security headers, CORS, response times, and documentation.</p>
+
+  <h2>Contact</h2>
+  <p><a href="mailto:contact@getprobe.xyz">contact@getprobe.xyz</a> · <a href="https://x.com/probecomplianc">@probecomplianc on X</a></p>
+</div>
+</body>
+</html>

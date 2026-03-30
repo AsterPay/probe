@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Probe Leaderboard — Top 500 Compliant AI Agent APIs</title>
+  <meta name="description" content="Leaderboard of the most compliant AI agent APIs, ranked by Probe audit score. Updated in real-time after every audit.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%231D9E75'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-primary: #FAFAFA; --bg-secondary: #FFFFFF; --bg-tertiary: #F5F5F5;
+      --text-primary: #171717; --text-secondary: #525252; --text-tertiary: #A3A3A3;
+      --border: #E5E5E5; --green: #1D9E75; --green-dark: #085041; --green-bg: #e6f7f1;
+      --warn: #E5A100; --warn-bg: #fef7e0; --err: #E53935; --err-bg: #fdeaea;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #0A0A0A; --bg-secondary: #111; --bg-tertiary: #1C1C1C;
+        --text-primary: #EDEDED; --text-secondary: #A3A3A3; --text-tertiary: #666;
+        --border: #262626; --green-bg: #0d2818; --warn-bg: #2d2200; --err-bg: #2d0a0a;
+      }
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg-primary); color: var(--text-primary); line-height: 1.5; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 0.5px solid var(--border); }
+    .logo { font-weight: 700; font-size: 16px; text-decoration: none; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+    .logo::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+    .nav-links { display: flex; gap: 16px; align-items: center; }
+    .nav-links a { font-size: 13px; color: var(--text-secondary); text-decoration: none; }
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+
+    .header { margin-bottom: 32px; }
+    .header h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .header .subtitle { font-size: 14px; color: var(--text-secondary); }
+
+    .stats-bar { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stat-card { background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 120px; }
+    .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; }
+    .stat-label { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+    .controls { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+
+    .tabs { display: flex; gap: 0; border: 0.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--bg-secondary); color: var(--text-secondary); border: none; border-right: 0.5px solid var(--border); transition: all 0.15s; }
+    .tab:last-child { border-right: none; }
+    .tab:hover { background: var(--bg-tertiary); }
+    .tab.active { background: var(--green); color: #fff; }
+
+    .search-box { flex: 1; min-width: 180px; position: relative; }
+    .search-box input { width: 100%; padding: 8px 12px 8px 32px; border: 0.5px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; outline: none; }
+    .search-box input:focus { border-color: var(--green); }
+    .search-box::before { content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; pointer-events: none; }
+
+    .grade-filter { position: relative; }
+    .grade-filter select { padding: 8px 28px 8px 12px; border: 0.5px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; appearance: none; cursor: pointer; outline: none; }
+    .grade-filter::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-tertiary); pointer-events: none; }
+
+    .lb-table { width: 100%; border-collapse: collapse; }
+    .lb-table th { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+    .lb-table th:hover { color: var(--text-secondary); }
+    .lb-table th[data-sort] { position: relative; padding-right: 20px; }
+    .lb-table th .sort-arrow { font-size: 10px; margin-left: 4px; opacity: 0.3; }
+    .lb-table th.sorted .sort-arrow { opacity: 1; color: var(--green); }
+    .lb-table th.sorted { color: var(--text-primary); }
+    .lb-table td { padding: 10px 12px; border-bottom: 0.5px solid var(--border); font-size: 14px; }
+    .lb-table tr:hover td { background: var(--bg-tertiary); }
+    .lb-table tr.top3:hover td { opacity: 0.9; }
+
+    .rank { font-weight: 700; color: var(--text-tertiary); width: 44px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+    .rank-1 { color: #FFD700; font-size: 16px; }
+    .rank-2 { color: #C0C0C0; font-size: 15px; }
+    .rank-3 { color: #CD7F32; font-size: 14px; }
+
+    .domain-cell a { color: var(--text-primary); text-decoration: none; font-weight: 500; }
+    .domain-cell a:hover { color: var(--green); text-decoration: underline; }
+    .domain-cell .label { font-size: 10px; color: var(--text-tertiary); display: block; margin-top: 1px; }
+
+    .score-cell { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14px; }
+    .score-bar { display: inline-block; height: 4px; border-radius: 2px; vertical-align: middle; margin-left: 6px; max-width: 60px; }
+
+    .grade-badge { font-family: 'JetBrains Mono', monospace; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 12px; display: inline-block; }
+
+    .checks-cell { font-size: 12px; white-space: nowrap; }
+    .checks-cell span { margin-right: 6px; }
+
+    .date-cell { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+
+    .load-more { text-align: center; margin-top: 24px; }
+    .load-more button { padding: 10px 32px; border: 0.5px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+    .load-more button:hover { background: var(--bg-tertiary); border-color: var(--green); }
+    .load-more button:disabled { opacity: 0.5; cursor: default; }
+    .load-more .count { font-size: 12px; color: var(--text-tertiary); margin-top: 6px; }
+
+    .empty { text-align: center; padding: 60px 0; color: var(--text-tertiary); }
+    .empty a { color: var(--green); }
+
+    .cta-bottom { text-align: center; margin-top: 48px; padding: 32px; background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: 12px; }
+    .cta-bottom h3 { font-size: 18px; margin-bottom: 6px; }
+    .cta-bottom p { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+    .cta-bottom a { display: inline-block; padding: 10px 28px; background: var(--green); color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .cta-bottom a:hover { background: var(--green-dark); }
+
+    @media (max-width: 640px) {
+      .controls { flex-direction: column; }
+      .stats-bar { gap: 8px; }
+      .stat-card { min-width: 80px; padding: 8px 12px; }
+      .stat-value { font-size: 18px; }
+      .lb-table th:nth-child(5), .lb-table td:nth-child(5) { display: none; }
+      .lb-table th:nth-child(6), .lb-table td:nth-child(6) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">Probe</a>
+    <div class="nav-links">
+      <a href="/docs.html">Docs</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#audit" style="color:var(--green);font-weight:600;">Run audit</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="header">
+      <h1>Leaderboard</h1>
+      <p class="subtitle">Public APIs ranked by compliance score. Updated in real-time after every audit.</p>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-card">
+        <div class="stat-value" id="statTotal">—</div>
+        <div class="stat-label">APIs ranked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--green)" id="statPassing">—</div>
+        <div class="stat-label">Passing (≥60)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--err)" id="statFailing">—</div>
+        <div class="stat-label">Failing (&lt;60)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statAvg">—</div>
+        <div class="stat-label">Avg score</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="all">All</button>
+        <button class="tab" data-tab="passing">Passing</button>
+        <button class="tab" data-tab="failing">Failing</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search domain...">
+      </div>
+      <div class="grade-filter">
+        <select id="gradeFilter">
+          <option value="">All grades</option>
+          <option value="A+">A+</option>
+          <option value="A">A</option>
+          <option value="A-">A-</option>
+          <option value="B+">B+</option>
+          <option value="B">B</option>
+          <option value="B-">B-</option>
+          <option value="C">C</option>
+          <option value="D">D</option>
+          <option value="F">F</option>
+        </select>
+      </div>
+    </div>
+
+    <table class="lb-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th data-sort="domain" role="button" tabindex="0">Domain <span class="sort-arrow">▲▼</span></th>
+          <th data-sort="score" role="button" tabindex="0" class="sorted">Score <span class="sort-arrow">▼</span></th>
+          <th data-sort="grade" role="button" tabindex="0">Grade <span class="sort-arrow">▲▼</span></th>
+          <th>Checks</th>
+          <th data-sort="created_at" role="button" tabindex="0">Last audit <span class="sort-arrow">▲▼</span></th>
+        </tr>
+      </thead>
+      <tbody id="lbBody">
+        <tr><td colspan="6" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+
+    <div class="load-more" id="loadMore" style="display:none;">
+      <button id="loadMoreBtn" onclick="loadMore()">Load more</button>
+      <div class="count" id="loadCount"></div>
+    </div>
+
+    <div class="cta-bottom">
+      <h3>Get your API on the leaderboard</h3>
+      <p>Run a free compliance audit — takes 30 seconds, no signup required.</p>
+      <a href="/#audit">Run free audit →</a>
+    </div>
+  </div>
+
+  <script>
+    let allItems = [];
+    let currentOffset = 0;
+    let currentTotal = 0;
+    const PAGE_SIZE = 20;
+    let currentTab = 'all';
+    let currentSearch = '';
+    let currentGrade = '';
+    let currentSort = 'score';
+    let currentOrder = 'desc';
+    let debounceTimer;
+
+    function scoreColor(score) {
+      return score >= 75 ? 'var(--green)' : score >= 50 ? 'var(--warn)' : 'var(--err)';
+    }
+
+    function scoreBg(score) {
+      return score >= 75 ? 'var(--green-bg)' : score >= 50 ? 'var(--warn-bg)' : 'var(--err-bg)';
+    }
+
+    function timeAgo(dateStr) {
+      const diff = Date.now() - new Date(dateStr).getTime();
+      const mins = Math.floor(diff / 60000);
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      if (days < 7) return `${days}d ago`;
+      return new Date(dateStr).toLocaleDateString();
+    }
+
+    function renderRow(item, rank) {
+      const sc = scoreColor(item.score);
+      const bg = scoreBg(item.score);
+      const link = item.reportId ? `/report/${item.reportId}` : '/#audit';
+      const isDefaultRank = currentSort === 'score' && currentOrder === 'desc';
+      const showMedal = isDefaultRank && rank <= 3;
+      const rankClass = showMedal ? `rank rank-${rank}` : 'rank';
+      const medal = showMedal ? (rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉') : rank;
+      const barWidth = Math.round(item.score * 0.6);
+
+      return `<tr class="${showMedal ? 'top3' : ''}">
+        <td class="${rankClass}">${medal}</td>
+        <td class="domain-cell">
+          <a href="${link}">${item.domain}</a>
+          <span class="label">${item.label || ''}</span>
+        </td>
+        <td class="score-cell" style="color:${sc}">
+          ${item.score}<span style="color:var(--text-tertiary);font-weight:400;">/100</span>
+          <span class="score-bar" style="background:${sc};width:${barWidth}px;"></span>
+        </td>
+        <td><span class="grade-badge" style="color:${sc};background:${bg}">${item.grade}</span></td>
+        <td class="checks-cell">
+          <span style="color:var(--green)">✓${item.checksPass || 0}</span>
+          <span style="color:var(--warn)">⚠${item.checksWarn || 0}</span>
+          <span style="color:var(--err)">✗${item.checksFail || 0}</span>
+        </td>
+        <td class="date-cell">${timeAgo(item.auditedAt)}</td>
+      </tr>`;
+    }
+
+    function updateStats(items, total) {
+      document.getElementById('statTotal').textContent = total;
+      const passing = items.filter(i => i.score >= 60).length;
+      const failing = items.filter(i => i.score < 60).length;
+      document.getElementById('statPassing').textContent = passing;
+      document.getElementById('statFailing').textContent = failing;
+      const avg = items.length ? Math.round(items.reduce((s, i) => s + i.score, 0) / items.length) : 0;
+      document.getElementById('statAvg').textContent = avg;
+    }
+
+    function renderTable() {
+      const body = document.getElementById('lbBody');
+      if (!allItems.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">No APIs found. <a href="/#audit">Be the first</a></td></tr>';
+        document.getElementById('loadMore').style.display = 'none';
+        return;
+      }
+      body.innerHTML = allItems.map((item, i) => renderRow(item, i + 1)).join('');
+
+      const loadMoreEl = document.getElementById('loadMore');
+      if (allItems.length < currentTotal) {
+        loadMoreEl.style.display = 'block';
+        document.getElementById('loadCount').textContent = `Showing ${allItems.length} of ${currentTotal}`;
+      } else {
+        loadMoreEl.style.display = 'none';
+      }
+    }
+
+    async function fetchLeaderboard(append = false) {
+      const offset = append ? currentOffset : 0;
+      const params = new URLSearchParams({
+        limit: PAGE_SIZE,
+        offset: offset,
+        tab: currentTab,
+      });
+      if (currentSearch) params.set('q', currentSearch);
+      if (currentGrade) params.set('grade', currentGrade);
+      params.set('sort', currentSort);
+      params.set('order', currentOrder);
+
+      try {
+        const res = await fetch(`/api/leaderboard?${params}`);
+        const data = await res.json();
+
+        if (append) {
+          allItems = [...allItems, ...data.items];
+        } else {
+          allItems = data.items;
+        }
+        currentTotal = data.total;
+        currentOffset = allItems.length;
+
+        updateStats(allItems, currentTotal);
+        renderTable();
+      } catch (e) {
+        document.getElementById('lbBody').innerHTML = '<tr><td colspan="6" class="empty">Failed to load leaderboard</td></tr>';
+      }
+    }
+
+    function loadMore() {
+      const btn = document.getElementById('loadMoreBtn');
+      btn.textContent = 'Loading...';
+      btn.disabled = true;
+      fetchLeaderboard(true).then(() => {
+        btn.textContent = 'Load more';
+        btn.disabled = false;
+      });
+    }
+
+    // Tab switching
+    document.getElementById('tabs').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('tab')) return;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      e.target.classList.add('active');
+      currentTab = e.target.dataset.tab;
+      fetchLeaderboard();
+    });
+
+    // Search with debounce
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        currentSearch = e.target.value.trim();
+        fetchLeaderboard();
+      }, 300);
+    });
+
+    // Grade filter
+    document.getElementById('gradeFilter').addEventListener('change', (e) => {
+      currentGrade = e.target.value;
+      fetchLeaderboard();
+    });
+
+    // Column sorting
+    function updateSortIndicators() {
+      document.querySelectorAll('.lb-table th[data-sort]').forEach(th => {
+        const col = th.dataset.sort;
+        const arrow = th.querySelector('.sort-arrow');
+        if (col === currentSort) {
+          th.classList.add('sorted');
+          arrow.textContent = currentOrder === 'desc' ? '▼' : '▲';
+        } else {
+          th.classList.remove('sorted');
+          arrow.textContent = '▲▼';
+        }
+      });
+    }
+
+    document.querySelector('.lb-table thead').addEventListener('click', (e) => {
+      const th = e.target.closest('th[data-sort]');
+      if (!th) return;
+      const col = th.dataset.sort;
+      if (col === currentSort) {
+        currentOrder = currentOrder === 'desc' ? 'asc' : 'desc';
+      } else {
+        currentSort = col;
+        currentOrder = col === 'domain' ? 'asc' : 'desc';
+      }
+      updateSortIndicators();
+      fetchLeaderboard();
+    });
+
+    fetchLeaderboard();
+  </script>
+</body>
+</html>

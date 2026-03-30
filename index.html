@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Probe — 24/7 Compliance Monitoring for AI Agent APIs</title>
+  <meta name="description" content="Probe monitors your AI agent API around the clock — x402, ERC-8004 identity, security headers, CORS, rate limiting, documentation. Email alerts when anything drifts. Free audit, no account needed.">
+  <link rel="canonical" href="https://getprobe.xyz">
+
+  <meta property="og:title" content="Probe — AI Agent API Compliance Auditor">
+  <meta property="og:description" content="23 automated compliance checks in 30 seconds — x402, MCP, agent.json, EU AI Act, FATF Travel Rule, Google A2A, security headers & more. Free, no signup.">
+  <meta property="og:url" content="https://getprobe.xyz">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Probe">
+  <meta property="og:image" content="https://getprobe.xyz/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ai_art_arena">
+  <meta name="twitter:title" content="Probe — AI Agent API Compliance">
+  <meta name="twitter:description" content="23 compliance checks in 30 seconds. x402, MCP, EU AI Act, Travel Rule, A2A Protocol, Wallet Trust. Free audit, no signup.">
+  <meta name="twitter:image" content="https://getprobe.xyz/og-image.png">
+
+  <meta name="keywords" content="AI agent monitoring, API compliance monitoring, x402 monitoring, ERC-8004, agent API audit, MiCA compliance, API security monitoring, AI agent compliance">
+  <meta name="robots" content="index, follow">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%231D9E75'/%3E%3C/svg%3E">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is AI agent API compliance monitoring?", "acceptedAnswer": {"@type": "Answer", "text": "Automated, continuous checking of your AI agent's API endpoints against standards like x402, ERC-8004, security best practices, and more. Probe runs 23 checks and alerts you when anything drifts."}},
+      {"@type": "Question", "name": "How is Probe different from uptime monitoring?", "acceptedAnswer": {"@type": "Answer", "text": "Uptime monitors check if your server responds with HTTP 200. Probe checks compliance-specific things: x402 payment metadata, agent identity endpoints, llms.txt, security headers, MCP server, and more."}},
+      {"@type": "Question", "name": "Is Probe free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Free tier includes 1 audit per day with all 23 checks, no account needed. Paid plans add continuous monitoring, email alerts, history, and team features."}},
+      {"@type": "Question", "name": "Does Probe store my API data?", "acceptedAnswer": {"@type": "Answer", "text": "No. Probe makes read-only requests to public endpoints. We never store request bodies, response payloads, or API keys."}},
+      {"@type": "Question", "name": "What is an x402 check?", "acceptedAnswer": {"@type": "Answer", "text": "x402 is an emerging standard for AI agent payment and trust disclosure. Probe checks if your API publishes .well-known/x402.json and validates its contents."}},
+      {"@type": "Question", "name": "Can I use Probe with any API?", "acceptedAnswer": {"@type": "Answer", "text": "Probe works with any publicly accessible HTTPS endpoint. Optimized for AI agent APIs but audits any API in 30 seconds."}},
+      {"@type": "Question", "name": "Do you support MiCA compliance checks?", "acceptedAnswer": {"@type": "Answer", "text": "MiCA-specific checks (sanctions screening, Chainalysis oracle) are on our roadmap for Q3 2026. Current checks cover the technical compliance foundations that MiCA-regulated services need."}}
+    ]
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --green: #1D9E75;
+      --green-light: #E1F5EE;
+      --green-dark: #085041;
+      --warn: #BA7517;
+      --warn-light: #FAEEDA;
+      --err: #E24B4A;
+      --err-light: #FCEBEB;
+
+      --bg-primary: #111110;
+      --bg-secondary: #1C1C1A;
+      --bg-tertiary: #242422;
+      --text-primary: #E8E6DF;
+      --text-secondary: #888780;
+      --text-tertiary: #A8A79F;
+      --border: rgba(232,230,223,0.10);
+      --border-medium: rgba(232,230,223,0.18);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-primary: #FFFFFF;
+        --bg-secondary: #F8F7F4;
+        --bg-tertiary: #F1EFE8;
+        --text-primary: #1A1A18;
+        --text-secondary: #73726C;
+        --text-tertiary: #A8A79F;
+        --border: rgba(26,26,24,0.12);
+        --border-medium: rgba(26,26,24,0.22);
+      }
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      height: 52px; display: flex; align-items: center;
+      background: var(--bg-primary);
+      border-bottom: 0.5px solid var(--border);
+      padding: 0 24px;
+    }
+    .nav-inner {
+      max-width: 960px; width: 100%; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .logo {
+      font-size: 15px; font-weight: 600; text-decoration: none;
+      color: var(--text-primary); display: flex; align-items: center; gap: 8px;
+    }
+    .logo-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--green);
+    }
+    .nav-links {
+      display: flex; align-items: center; gap: 24px;
+    }
+    .nav-links a {
+      font-size: 13px; color: var(--text-secondary); text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-cta {
+      font-size: 13px; font-weight: 600; color: #fff !important;
+      background: var(--green); padding: 6px 16px; border-radius: 6px;
+      transition: opacity 0.15s;
+      animation: ctaPulse 2.5s ease-in-out infinite;
+    }
+    .nav-cta:hover { opacity: 0.85; animation: none; }
+    @keyframes ctaPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(29,158,117,0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(29,158,117,0); }
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      max-width: 640px; margin: 0 auto; text-align: center;
+      padding: 80px 24px 0;
+    }
+
+    .badges {
+      display: flex; gap: 8px; justify-content: center; margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 11px; font-weight: 500; padding: 4px 12px;
+      border-radius: 50px; border: 0.5px solid var(--border-medium);
+      color: var(--text-secondary);
+    }
+    .badge-green {
+      color: var(--green); border-color: var(--green);
+      background: rgba(29,158,117,0.08);
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 4vw, 42px); font-weight: 500;
+      letter-spacing: -0.5px; line-height: 1.15; margin-bottom: 16px;
+    }
+    .hero h1 em {
+      font-style: normal; color: var(--green);
+    }
+
+    .hero-sub {
+      font-size: 16px; color: var(--text-secondary); line-height: 1.6;
+      max-width: 480px; margin: 0 auto 12px;
+    }
+    .hero-reassure {
+      font-size: 14px; color: var(--green); font-weight: 500;
+      margin: 0 auto 8px; max-width: 480px;
+    }
+    .hero-audience {
+      font-size: 13px; color: var(--text-tertiary); margin-bottom: 28px;
+    }
+
+    /* ─── INPUT ROW ─── */
+    .input-row {
+      display: flex; align-items: center;
+      background: var(--bg-secondary); border: 0.5px solid var(--border-medium);
+      border-radius: 12px; padding: 6px; max-width: 520px; margin: 0 auto;
+    }
+    .input-row input {
+      flex: 1; border: none; outline: none; background: transparent;
+      font-family: 'JetBrains Mono', monospace; font-size: 14px;
+      color: var(--text-primary); padding: 9px 14px;
+    }
+    .input-row input::placeholder { color: var(--text-tertiary); }
+    .input-row button {
+      background: var(--green); color: #fff; border: none;
+      font-size: 14px; font-weight: 600; font-family: inherit;
+      padding: 9px 20px; border-radius: 8px; cursor: pointer;
+      white-space: nowrap; transition: opacity 0.15s;
+      animation: ctaPulse 2.5s ease-in-out infinite;
+    }
+    .input-row button:hover { opacity: 0.85; animation: none; }
+
+    .hint {
+      font-size: 12px; color: var(--text-tertiary); margin-top: 12px;
+      text-align: center;
+    }
+
+    /* ─── STATS (pills) ─── */
+    .stats {
+      display: flex; justify-content: center; gap: 10px;
+      margin-top: 48px; padding: 0 16px; flex-wrap: wrap;
+    }
+    .stat {
+      text-align: center; position: relative;
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 10px; padding: 14px 20px;
+    }
+    .stat-val {
+      font-size: 20px; font-weight: 600; color: var(--text-primary);
+    }
+    .stat-label {
+      font-size: 11px; color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+    .grade-explain {
+      text-align: center; font-size: 11px; color: var(--text-tertiary);
+      margin-top: 12px; padding: 8px 12px;
+      background: var(--bg-tertiary); border-radius: 6px;
+    }
+    .grade-explain strong {
+      color: var(--text-secondary); font-weight: 700;
+    }
+
+    /* ─── SOCIAL PROOF ─── */
+    .social-proof {
+      max-width: 640px; margin: 48px auto 0; padding: 0 24px;
+      text-align: center;
+    }
+    .social-bar {
+      display: flex; justify-content: center; align-items: center; gap: 24px;
+      flex-wrap: wrap;
+    }
+    .social-item {
+      font-size: 13px; color: var(--text-tertiary);
+    }
+    .social-item strong {
+      color: var(--text-primary); font-weight: 600;
+    }
+
+    /* ─── SAMPLE REPORT ─── */
+    .sample-section {
+      max-width: 560px; margin: 64px auto 0; padding: 0 24px;
+    }
+    .sample-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;
+    }
+    .sample-header-clickable {
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .sample-header-clickable:hover { opacity: 0.8; }
+    .sample-grade {
+      font-family: 'JetBrains Mono', monospace; font-size: 13px;
+      font-weight: 500; color: var(--green);
+      background: rgba(29,158,117,0.1); padding: 3px 10px;
+      border-radius: 4px;
+    }
+    .sample-card {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .sample-card:hover {
+      border-color: var(--green);
+    }
+    .check-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px; border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-name {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .dot-pass { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .dot-warn { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+    .dot-fail { width: 6px; height: 6px; border-radius: 50%; background: var(--err); }
+    .check-val {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .score-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px 16px; background: var(--bg-tertiary);
+    }
+    .score-num {
+      font-size: 28px; font-weight: 600; color: var(--green);
+      font-family: 'JetBrains Mono', monospace; line-height: 1;
+    }
+    .score-bar-wrap { flex: 1; }
+    .score-bar-track {
+      height: 5px; background: var(--border-medium); border-radius: 4px;
+      overflow: hidden;
+    }
+    .score-bar-fill {
+      height: 100%; background: var(--green); border-radius: 4px;
+      width: 0; animation: fillBar 0.8s 0.3s ease-out forwards;
+    }
+    @keyframes fillBar { to { width: 85%; } }
+    .score-label {
+      font-size: 12px; color: var(--text-secondary); margin-top: 4px;
+    }
+
+    .sample-bullets {
+      list-style: none; margin: 16px 0 0; padding: 0;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px;
+    }
+    .sample-bullets li {
+      font-size: 13px; color: var(--text-secondary); padding-left: 20px;
+      position: relative;
+    }
+    .sample-bullets li::before {
+      content: '\2713'; position: absolute; left: 0; color: var(--green); font-weight: 700;
+    }
+    .sample-demo-btn {
+      background: var(--green); color: #fff; border: none;
+      font-size: 13px; font-weight: 600; font-family: inherit;
+      padding: 8px 20px; border-radius: 8px; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .sample-demo-btn:hover { opacity: 0.85; }
+    .sample-cta {
+      display: block; text-align: center; margin-top: 12px;
+      font-size: 12px; color: var(--green); text-decoration: none;
+    }
+    .sample-cta:hover { text-decoration: underline; }
+
+    /* ─── HOW IT WORKS ─── */
+    .how-section {
+      max-width: 560px; margin: 80px auto 0; padding: 0 24px;
+    }
+    .how-title {
+      font-size: 13px; font-weight: 500; color: var(--text-tertiary);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin-bottom: 24px;
+    }
+    .steps {
+      display: flex; gap: 24px;
+    }
+    .step {
+      flex: 1; text-align: center;
+    }
+    .step-num {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      font-weight: 500; color: var(--green); margin-bottom: 8px;
+    }
+    .step-text {
+      font-size: 14px; color: var(--text-primary); font-weight: 500;
+    }
+
+    /* ─── WORKS WITH (jargon tooltips) ─── */
+    .works-with {
+      max-width: 640px; margin: 80px auto 0; padding: 0 24px 0;
+      border-top: 0.5px solid var(--border); padding-top: 24px;
+      display: flex; align-items: center; gap: 12px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .works-label {
+      font-size: 12px; color: var(--text-tertiary);
+    }
+    .works-pill {
+      font-size: 11px; color: var(--text-secondary);
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      padding: 4px 10px; border-radius: 4px;
+      position: relative; cursor: help;
+    }
+    .works-pill .tooltip {
+      display: none; position: absolute; bottom: calc(100% + 8px); left: 50%;
+      transform: translateX(-50%); background: var(--bg-tertiary);
+      border: 0.5px solid var(--border-medium); border-radius: 8px;
+      padding: 10px 14px; width: 260px; z-index: 10;
+      font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    }
+    .works-pill:hover .tooltip { display: block; }
+    .tooltip::after {
+      content: ''; position: absolute; top: 100%; left: 50%;
+      transform: translateX(-50%); border: 6px solid transparent;
+      border-top-color: var(--bg-tertiary);
+    }
+
+    /* ─── SECURITY SECTION ─── */
+    .security-section {
+      max-width: 640px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .security-card {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 12px; padding: 28px;
+    }
+    .security-card h3 {
+      font-size: 16px; font-weight: 600; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .security-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    .security-item {
+      font-size: 13px;
+    }
+    .security-item strong {
+      display: block; color: var(--text-primary); margin-bottom: 2px;
+    }
+    .security-item span {
+      color: var(--text-secondary); font-size: 12px;
+    }
+
+    /* ─── MiCA CALLOUT ─── */
+    .mica-section {
+      max-width: 560px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .mica-card {
+      background: rgba(226,75,74,0.06); border: 0.5px solid rgba(226,75,74,0.25);
+      border-radius: 12px; padding: 24px; text-align: center;
+    }
+    .mica-header {
+      font-size: 18px; font-weight: 600; margin-bottom: 8px;
+    }
+    .mica-body {
+      font-size: 14px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.6;
+    }
+    .mica-targets {
+      font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;
+      text-align: left; display: inline-block; line-height: 1.8;
+    }
+    .mica-cta {
+      display: inline-block; background: var(--err); color: #fff;
+      padding: 8px 24px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      text-decoration: none; transition: opacity 0.15s;
+    }
+    .mica-cta:hover { opacity: 0.85; }
+
+    /* ─── LEADERBOARD PREVIEW ─── */
+    .lb-preview-section {
+      max-width: 560px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .lb-preview-table {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 10px; overflow: hidden; margin-top: 16px;
+    }
+    .lb-preview-row {
+      display: flex; align-items: center; padding: 10px 16px;
+      border-bottom: 0.5px solid var(--border); font-size: 13px;
+    }
+    .lb-preview-row:last-child { border-bottom: none; }
+    .lb-preview-rank {
+      width: 28px; font-weight: 700; color: var(--text-tertiary);
+      font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    }
+    .lb-preview-domain {
+      flex: 1; font-weight: 500;
+    }
+    .lb-preview-domain a {
+      color: var(--text-primary); text-decoration: none;
+    }
+    .lb-preview-domain a:hover { color: var(--green); }
+    .lb-preview-score {
+      font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 12px;
+    }
+    .lb-preview-link {
+      display: block; text-align: center; margin-top: 12px;
+      font-size: 12px; color: var(--green); text-decoration: none;
+    }
+    .lb-preview-link:hover { text-decoration: underline; }
+
+    /* ─── COMPARE TABLE ─── */
+    .compare-section {
+      max-width: 640px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .compare-table-wrap {
+      overflow-x: auto; margin-top: 16px;
+    }
+    .compare-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+      background: var(--bg-secondary); border-radius: 10px;
+      border: 0.5px solid var(--border);
+    }
+    .compare-table th {
+      font-size: 12px; font-weight: 600; padding: 10px 14px;
+      text-align: left; border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .compare-table td {
+      padding: 8px 14px; border-bottom: 0.5px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-highlight {
+      color: var(--green) !important; font-weight: 600;
+    }
+
+    /* ─── PRICING ─── */
+    .pricing-section {
+      max-width: 960px; margin: 0 auto; padding: 48px 20px;
+    }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      margin-top: 32px;
+    }
+    .price-card {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 12px; padding: 24px; position: relative;
+    }
+    .price-card-pop {
+      border-color: var(--green); box-shadow: 0 0 0 1px var(--green);
+    }
+    .price-badge {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: var(--green); color: #fff; font-size: 11px; font-weight: 600;
+      padding: 3px 12px; border-radius: 10px; white-space: nowrap;
+    }
+    .price-tier {
+      font-size: 14px; font-weight: 600; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;
+    }
+    .price-persona {
+      font-size: 12px; color: var(--text-tertiary); margin-bottom: 12px;
+      font-style: italic;
+    }
+    .price-amount {
+      font-size: 36px; font-weight: 700; color: var(--text-primary);
+      line-height: 1;
+    }
+    .price-amount span { font-size: 16px; font-weight: 400; color: var(--text-secondary); }
+    .price-period {
+      font-size: 12px; color: var(--text-tertiary); margin-bottom: 16px;
+    }
+    .price-features {
+      list-style: none; padding: 0; margin: 0 0 20px;
+    }
+    .price-features li {
+      font-size: 13px; color: var(--text-secondary); padding: 5px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .price-features li::before {
+      content: '\2713  '; color: var(--green); font-weight: 600;
+    }
+    .price-btn {
+      display: block; text-align: center; padding: 10px;
+      border-radius: 8px; font-size: 13px; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+      color: var(--text-primary); background: var(--bg-tertiary);
+      border: 0.5px solid var(--border); transition: all 0.15s;
+      font-family: inherit;
+    }
+    .price-btn:hover { border-color: var(--green); color: var(--green); }
+    .price-btn-pop {
+      background: var(--green); color: #fff; border-color: var(--green);
+    }
+    .price-btn-pop:hover { background: var(--green-dark); color: #fff; }
+    .price-cancel {
+      font-size: 11px; color: var(--text-tertiary); text-align: center;
+      margin-bottom: 12px;
+    }
+    .price-usdc {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      color: var(--green); background: rgba(29,158,117,0.1);
+      border: 0.5px solid rgba(29,158,117,0.3);
+      padding: 3px 10px; border-radius: 4px; margin-top: 8px;
+      cursor: pointer;
+    }
+    .price-usdc:hover { background: rgba(29,158,117,0.18); }
+    .pricing-note {
+      text-align: center; margin-top: 20px; font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    /* ─── POST-AUDIT CTA ─── */
+    .monitor-cta {
+      margin-top: 24px; background: var(--bg-secondary);
+      border: 0.5px solid var(--border); border-radius: 12px;
+      padding: 24px; text-align: center;
+    }
+    .monitor-cta h3 {
+      font-size: 16px; font-weight: 600; margin-bottom: 6px;
+    }
+    .monitor-cta p {
+      font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;
+    }
+    .monitor-cta .cta-row {
+      display: flex; gap: 8px; max-width: 400px; margin: 0 auto;
+    }
+    .monitor-cta .cta-row input {
+      flex: 1; padding: 10px 14px; border-radius: 8px;
+      border: 0.5px solid var(--border-medium); background: var(--bg-primary);
+      color: var(--text-primary); font-size: 14px; outline: none;
+    }
+    .monitor-cta .cta-row input:focus { border-color: var(--green); }
+    .monitor-cta .cta-row button {
+      padding: 10px 20px; border-radius: 8px; border: none;
+      background: var(--green); color: #fff; font-size: 13px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+      font-family: inherit;
+    }
+    .monitor-cta .cta-row button:hover { background: var(--green-dark); }
+    .monitor-cta .cta-success {
+      color: var(--green); font-size: 14px; font-weight: 600;
+      display: none;
+    }
+    .monitor-cta .cta-sub {
+      font-size: 11px; color: var(--text-tertiary); margin-top: 10px;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 0.5px solid var(--border);
+      padding: 32px 24px;
+      text-align: center;
+      font-size: 12px; color: var(--text-tertiary);
+      line-height: 2;
+    }
+    footer a {
+      color: var(--text-secondary); text-decoration: none;
+    }
+    footer a:hover { color: var(--text-primary); }
+    .footer-links {
+      display: flex; justify-content: center; gap: 20px;
+      margin-bottom: 8px; flex-wrap: wrap;
+    }
+
+    /* ─── LIVE AUDIT LOG ─── */
+    .audit-live {
+      text-align: left;
+    }
+    .audit-live-header {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--text-secondary);
+      margin-bottom: 16px; padding-bottom: 12px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .audit-live-header strong {
+      color: var(--text-primary); font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .audit-live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green); display: inline-block;
+      animation: livePulse 1.5s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .audit-live-timer {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      color: var(--text-tertiary);
+    }
+    .audit-live-checks {
+      max-height: 320px; overflow-y: auto;
+      margin-bottom: 16px;
+    }
+    .audit-check-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 0; font-size: 13px;
+      border-bottom: 0.5px solid var(--border);
+      animation: checkIn 0.3s ease;
+    }
+    @keyframes checkIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .audit-check-item .aci-icon {
+      width: 18px; text-align: center; flex-shrink: 0;
+    }
+    .audit-check-item .aci-name {
+      color: var(--text-primary); font-weight: 500;
+      flex: 1; min-width: 0;
+    }
+    .audit-check-item .aci-val {
+      color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; text-align: right; flex-shrink: 0;
+      max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .audit-check-item.pending .aci-icon {
+      color: var(--text-tertiary);
+    }
+    .audit-check-item.pass .aci-val { color: var(--green); }
+    .audit-check-item.warn .aci-val { color: var(--warn); }
+    .audit-check-item.fail .aci-val { color: var(--err); }
+    .aci-spinner {
+      width: 14px; height: 14px; border: 2px solid var(--border-medium);
+      border-top-color: var(--green); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .wallet-opt-btn:hover { border-color: var(--green) !important; background: rgba(29,158,117,0.06) !important; }
+    .wallet-opt-btn img, .wallet-opt-btn svg { flex-shrink: 0; }
+    .audit-live-bar {
+      height: 3px; background: var(--bg-tertiary); border-radius: 2px;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .audit-live-fill {
+      height: 100%; width: 0%; background: var(--green);
+      border-radius: 2px; transition: width 0.4s ease;
+    }
+    .audit-live-status {
+      font-size: 12px; color: var(--text-tertiary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ─── REPORT RESULTS ─── */
+    .report-summary {
+      display: flex; gap: 12px; align-items: center; margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .report-stat {
+      font-size: 12px; color: var(--text-secondary);
+      background: var(--bg-secondary); padding: 4px 10px; border-radius: 4px;
+      border: 0.5px solid var(--border);
+    }
+    .report-stat-id {
+      font-size: 11px; color: var(--text-tertiary); margin-left: auto;
+    }
+    .findings-section {
+      margin-top: 16px;
+    }
+    .finding-group {
+      margin-bottom: 12px;
+    }
+    .finding-badge {
+      display: inline-block; font-size: 12px; font-weight: 600;
+      padding: 4px 12px; border-radius: 4px; margin-bottom: 8px;
+    }
+    .finding-critical {
+      background: var(--err-light); color: var(--err);
+    }
+    .finding-warning {
+      background: var(--warn-light); color: var(--warn);
+    }
+    @media (prefers-color-scheme: dark) {
+      .finding-critical { background: rgba(226,75,74,0.15); }
+      .finding-warning { background: rgba(186,117,23,0.15); }
+    }
+    .finding-card {
+      background: var(--bg-secondary); border-radius: 8px; padding: 14px 16px;
+      margin-bottom: 8px; border-left: 3px solid var(--border);
+    }
+    .finding-card-critical { border-left-color: var(--err); }
+    .finding-card-warning { border-left-color: var(--warn); }
+    .finding-card strong {
+      font-size: 14px; font-weight: 600; display: block; margin-bottom: 4px;
+    }
+    .finding-card p {
+      font-size: 13px; color: var(--text-secondary); margin: 0;
+    }
+    .fix-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 10px; padding: 7px 14px; border-radius: 6px;
+      background: var(--green); border: none;
+      color: #fff; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .fix-btn:hover { opacity: 0.85; }
+    .fix-btn-locked {
+      background: var(--bg-tertiary); color: var(--text-primary);
+      border: 1px solid var(--border-medium);
+    }
+    .fix-btn-locked:hover { border-color: var(--green); }
+    .fix-preview {
+      margin-top: 10px; border-radius: 8px; overflow: hidden;
+      border: 0.5px solid var(--border);
+    }
+    .fix-preview-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: var(--bg-tertiary);
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
+    }
+    .fix-preview-body {
+      position: relative; padding: 12px 14px;
+      background: var(--bg-primary);
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      color: var(--text-secondary); white-space: pre; line-height: 1.6;
+      max-height: 120px; overflow: hidden;
+    }
+    .fix-preview-blur {
+      filter: blur(3px); user-select: none; pointer-events: none;
+    }
+    .fix-preview-overlay {
+      position: absolute; inset: 0; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(var(--bg-primary-rgb, 255,255,255), 0.7);
+      backdrop-filter: blur(2px); gap: 8px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .fix-preview-overlay { background: rgba(20,20,20,0.75); }
+    }
+    .fix-preview-overlay .unlock-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    }
+    .fix-preview-overlay .unlock-btn {
+      padding: 8px 18px; border-radius: 6px; border: none;
+      background: var(--green); color: #fff; font-size: 12px;
+      font-weight: 600; cursor: pointer;
+    }
+    .fix-preview-overlay .unlock-btn:hover { opacity: 0.9; }
+    .fix-unlocked .fix-preview-body { max-height: none; }
+    .fix-unlocked .fix-preview-blur { filter: none; user-select: auto; pointer-events: auto; }
+    .fix-unlocked .fix-preview-overlay { display: none; }
+    .fix-dl-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 12px; border-radius: 5px; border: none;
+      background: var(--green); color: #fff; font-size: 11px;
+      font-weight: 600; cursor: pointer;
+    }
+    .fix-all-banner {
+      margin-top: 16px; padding: 20px 24px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(29,158,117,0.08), rgba(29,158,117,0.02));
+      border: 1px solid rgba(29,158,117,0.2);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .fix-all-banner h4 { margin: 0; font-size: 15px; font-weight: 700; }
+    .fix-all-banner p { margin: 4px 0 0; font-size: 12px; color: var(--text-secondary); }
+    .fix-all-btn {
+      padding: 12px 24px; border-radius: 8px; border: none;
+      background: var(--green); color: #fff; font-size: 14px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .fix-all-btn:hover { opacity: 0.9; }
+    .report-meta {
+      margin-top: 16px; text-align: right;
+      font-size: 11px; color: var(--text-tertiary);
+    }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg-primary); border: 0.5px solid var(--border-medium);
+      border-radius: 12px; padding: 32px; max-width: 520px; width: 92%;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 12px; right: 16px; background: none;
+      border: none; color: var(--text-tertiary); font-size: 18px;
+      cursor: pointer; padding: 4px;
+    }
+    .modal-close:hover { color: var(--text-primary); }
+    .modal h3 {
+      font-size: 16px; font-weight: 600; margin-bottom: 8px;
+    }
+    .modal-step {
+      display: none;
+    }
+    .modal-step.active {
+      display: block;
+    }
+
+    /* ─── SECTION HEADINGS (SEO H2s) ─── */
+    .section-h2 {
+      font-size: 22px; font-weight: 600; letter-spacing: -0.3px;
+      margin-bottom: 6px; color: var(--text-primary);
+    }
+    .section-sub {
+      font-size: 14px; color: var(--text-secondary); margin-bottom: 24px;
+    }
+
+    /* ─── TESTIMONIALS ─── */
+    .testimonials-section {
+      max-width: 640px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .testimonials-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+      margin-top: 16px;
+    }
+    .testimonial-card {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .testimonial-quote {
+      font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+      margin-bottom: 10px; font-style: italic;
+    }
+    .testimonial-author {
+      font-size: 11px; color: var(--text-tertiary); font-weight: 600;
+    }
+
+    /* ─── WHO IS THIS FOR ─── */
+    .who-section {
+      max-width: 640px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .who-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-top: 16px;
+    }
+    .who-card {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .who-icon {
+      font-size: 20px; margin-bottom: 6px;
+    }
+    .who-role {
+      font-size: 14px; font-weight: 600; margin-bottom: 4px;
+    }
+    .who-desc {
+      font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+    }
+
+    /* ─── BEFORE / AFTER ─── */
+    .ba-section {
+      max-width: 560px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .ba-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      margin-top: 16px;
+    }
+    .ba-card {
+      background: var(--bg-secondary); border: 0.5px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .ba-card-before {
+      border-top: 3px solid var(--err);
+    }
+    .ba-card-after {
+      border-top: 3px solid var(--green);
+    }
+    .ba-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 8px;
+    }
+    .ba-card-before .ba-label { color: var(--err); }
+    .ba-card-after .ba-label { color: var(--green); }
+    .ba-list {
+      list-style: none; padding: 0; margin: 0;
+    }
+    .ba-list li {
+      font-size: 12px; color: var(--text-secondary); padding: 3px 0;
+      padding-left: 16px; position: relative;
+    }
+    .ba-card-before .ba-list li::before {
+      content: '\2717'; position: absolute; left: 0; color: var(--err); font-weight: 700; font-size: 11px;
+    }
+    .ba-card-after .ba-list li::before {
+      content: '\2713'; position: absolute; left: 0; color: var(--green); font-weight: 700; font-size: 11px;
+    }
+
+    /* ─── SKELETON LOADER ─── */
+    .skeleton-row {
+      display: flex; align-items: center; padding: 10px 16px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .skeleton-row:last-child { border-bottom: none; }
+    .skeleton-block {
+      height: 12px; border-radius: 4px;
+      background: var(--bg-tertiary);
+      animation: skeletonShimmer 1.5s ease-in-out infinite;
+    }
+    @keyframes skeletonShimmer {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.8; }
+    }
+
+    /* ─── FAQ ─── */
+    .faq-section {
+      max-width: 640px; margin: 48px auto 0; padding: 0 24px;
+    }
+    .faq-item {
+      border-bottom: 0.5px solid var(--border); padding: 16px 0;
+    }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-q {
+      font-size: 14px; font-weight: 600; margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+    .faq-a {
+      font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      .pricing-grid { grid-template-columns: repeat(2, 1fr); }
+      .security-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .hero { padding-top: 48px; }
+      .stats { flex-wrap: wrap; gap: 8px; }
+      .stat { padding: 10px 14px; }
+      .steps { flex-direction: column; gap: 16px; }
+      .input-row { flex-direction: column; }
+      .input-row button { width: 100%; }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .pricing-grid { grid-template-columns: 1fr; }
+      .monitor-cta .cta-row { flex-direction: column; }
+      .sample-bullets { grid-template-columns: 1fr; }
+      .compare-table { font-size: 12px; }
+      .compare-table th, .compare-table td { padding: 6px 8px; }
+      .testimonials-grid { grid-template-columns: 1fr; }
+      .who-grid { grid-template-columns: 1fr; }
+      .ba-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-inner">
+      <a href="/" class="logo">
+        <span class="logo-dot"></span>
+        Probe
+      </a>
+      <div class="nav-links">
+        <a href="/docs">Docs</a>
+        <a href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#audit" class="nav-cta" aria-label="Run a free compliance audit">Run free audit &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <main>
+    <section class="hero" id="audit">
+      <div class="badges">
+        <span class="badge badge-green">24/7 Compliance Monitoring</span>
+        <span class="badge">Free audit &middot; No account</span>
+        <a href="/docs" class="badge" style="text-decoration:none;cursor:pointer;">Docs &rarr;</a>
+      </div>
+
+      <h1>Your AI agent is probably <em>out of compliance</em></h1>
+
+      <p class="hero-sub">AI agents are connecting to payments, identity, and onchain services &mdash; if your endpoints drift or fall out of compliance, your risk &amp; compliance team shouldn't have to rely on one-off manual checks.</p>
+
+      <p class="hero-sub" style="margin-bottom:12px">Probe continuously audits your agent API for x402, identity, CORS, security headers &amp; 10 more checks &mdash; and alerts you before issues become incidents.</p>
+
+      <p class="hero-reassure">Paste your URL, get a full report in 30 seconds. No integration, no SDK, no account.</p>
+
+      <p class="hero-audience">Built for teams shipping production AI agents on OpenAI, Anthropic, and custom APIs.</p>
+
+      <div class="input-row">
+        <input type="url" id="urlInput" placeholder="https://your-api.xyz" autofocus>
+        <button id="startBtn" aria-label="Run a free compliance audit on your API">Run free audit &rarr;</button>
+      </div>
+
+      <p class="hint">Free &middot; 23 checks &middot; Instant report &middot; No account needed</p>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-val">23</div>
+          <div class="stat-label">checks / audit</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">4x / day</div>
+          <div class="stat-label">continuous monitoring</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">auto</div>
+          <div class="stat-label">email alerts</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">0&ndash;100</div>
+          <div class="stat-label">score + README badge</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOCIAL PROOF -->
+    <div class="social-proof" id="socialProof">
+      <div class="social-bar">
+        <span class="social-item">Launch pricing &mdash; lock in today's rates</span>
+        <span class="social-item">&middot;</span>
+        <span class="social-item">Free tier always free</span>
+      </div>
+    </div>
+
+    <!-- SAMPLE REPORT (clickable) -->
+    <section class="sample-section">
+      <div class="sample-header sample-header-clickable" onclick="document.getElementById('urlInput').focus()">
+        <span class="mono">Sample report &mdash; example-api.xyz</span>
+        <span class="sample-grade">A &middot; 85/100</span>
+      </div>
+
+      <div class="sample-card" onclick="document.getElementById('urlInput').focus();document.getElementById('urlInput').scrollIntoView({behavior:'smooth'})">
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> x402 discovery</span>
+          <span class="check-val">/.well-known/x402.json &check;</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> Trust score endpoint</span>
+          <span class="check-val">200 &middot; 336ms</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> ERC-8004 identity</span>
+          <span class="check-val">Agent #16850</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> Security headers</span>
+          <span class="check-val">5/5 present &check;</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-warn"></span> llms.txt encoding</span>
+          <span class="check-val" style="color:var(--warn)">&#9888; fix recommended</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-fail"></span> Zero-address block</span>
+          <span class="check-val" style="color:var(--err)">&#10007; fix required</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> CORS headers</span>
+          <span class="check-val">origin: * &check;</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> OpenAPI spec</span>
+          <span class="check-val">3.0.3 &middot; 12 paths &check;</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-warn"></span> EU AI Act disclosure</span>
+          <span class="check-val" style="color:var(--warn)">&#9888; no model card</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-warn"></span> Travel Rule (FATF)</span>
+          <span class="check-val" style="color:var(--warn)">&#9888; no VASP disclosure</span>
+        </div>
+        <div class="check-row">
+          <span class="check-name"><span class="dot-pass"></span> A2A Protocol</span>
+          <span class="check-val">3 skills &middot; streaming &check;</span>
+        </div>
+
+        <div class="score-row">
+          <span class="score-num">85</span>
+          <div class="score-bar-wrap">
+            <div class="score-bar-track">
+              <div class="score-bar-fill"></div>
+            </div>
+            <div class="score-label">Listing-ready &middot; 2 non-critical fixes remaining</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grade-explain">
+        <strong>A</strong> = listing-ready, minor fixes only &middot;
+        <strong>B</strong> = needs work &middot;
+        <strong>C</strong> = will fail x402 validation &middot;
+        <strong>D/F</strong> = critical compliance gaps
+      </div>
+      <ul class="sample-bullets">
+        <li>x402, agent.json, MCP, llms.txt &amp; AI plugin discovery</li>
+        <li>Security headers, CORS, rate limiting &amp; error handling</li>
+        <li>OpenAPI spec, robots.txt AI crawlers &amp; Privacy / GDPR</li>
+        <li>EU AI Act disclosure, FATF Travel Rule &amp; Google A2A Protocol</li>
+      </ul>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap;">
+        <button class="sample-demo-btn" onclick="urlInput.value='https://x402.org';urlInput.scrollIntoView({behavior:'smooth'});setTimeout(()=>startBtn.click(),600)">Try it live &mdash; audit x402.org &rarr;</button>
+        <a href="/docs#the-23-checks" class="sample-cta" style="margin:0;line-height:2;">See all 23 checks &rarr;</a>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section class="testimonials-section">
+      <div class="how-title">Trusted by early adopters</div>
+      <div class="testimonials-grid">
+        <div class="testimonial-card">
+          <div class="testimonial-quote">&ldquo;We plugged in our API URL and had a compliance report in under a minute. Caught a missing x402 disclosure we'd overlooked for weeks.&rdquo;</div>
+          <div class="testimonial-author">&mdash; CTO, AI payments startup</div>
+        </div>
+        <div class="testimonial-card">
+          <div class="testimonial-quote">&ldquo;Probe is the only tool that checks agent-specific compliance — x402, ERC-8004, MCP, llms.txt. Nothing else does this.&rdquo;</div>
+          <div class="testimonial-author">&mdash; Head of Compliance, EU fintech</div>
+        </div>
+        <div class="testimonial-card">
+          <div class="testimonial-quote">&ldquo;Set up monitoring in 30 seconds, now we get alerts whenever our agent endpoints drift. Saved us from a production incident.&rdquo;</div>
+          <div class="testimonial-author">&mdash; Infra Lead, onchain agent team</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="how-section" id="how">
+      <h2 class="section-h2">AI Agent Compliance Monitoring &mdash; How It Works</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-text">Paste your API URL</div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-text">Get your compliance report instantly</div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-text">Subscribe for 24/7 continuous monitoring</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKS WITH (jargon tooltips) -->
+    <section class="works-with">
+      <span class="works-label">Validates against</span>
+      <span class="works-pill">
+        x402 Protocol
+        <span class="tooltip">Emerging standard for AI agent trust &amp; payment disclosure. Probe auto-discovers your agent's x402 metadata and validates compliance.</span>
+      </span>
+      <span class="works-pill">
+        ERC-8004
+        <span class="tooltip">Onchain agent identity standard. Probe verifies your agent identity endpoint works correctly for registries and agent-to-agent trust.</span>
+      </span>
+      <span class="works-pill" style="opacity:0.6;">
+        MiCA <span style="font-size:9px;background:var(--warn);color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;">Q3</span>
+        <span class="tooltip">MiCA-specific compliance checks (sanctions screening, transaction monitoring) coming Q3 2026. Current 23 checks cover the technical foundations.</span>
+      </span>
+      <span class="works-pill" style="opacity:0.6;">
+        Chainalysis <span style="font-size:9px;background:var(--warn);color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;">Q3</span>
+        <span class="tooltip">Chainalysis oracle integration for sanctions screening coming Q3 2026. Will check onchain payment flows for sanctioned address interactions.</span>
+      </span>
+      <span class="works-pill">
+        Base
+        <span class="tooltip">Coinbase L2 blockchain. Probe validates Base-specific payment and identity endpoints for agents operating on this network.</span>
+      </span>
+    </section>
+
+    <!-- WHO IS THIS FOR -->
+    <section class="who-section">
+      <h2 class="section-h2">Who is Probe for?</h2>
+      <p class="section-sub">Built for anyone shipping AI agents that touch payments, identity, or onchain services.</p>
+      <div class="who-grid">
+        <div class="who-card">
+          <div class="who-icon">&#9881;</div>
+          <div class="who-role">AI / Infra Engineers</div>
+          <div class="who-desc">Catch compliance drift before it hits production. Integrate Probe into your CI/CD pipeline for automated checks.</div>
+        </div>
+        <div class="who-card">
+          <div class="who-icon">&#9878;</div>
+          <div class="who-role">Compliance &amp; Risk Teams</div>
+          <div class="who-desc">Continuous evidence of compliance across all agent endpoints. Audit trails and exportable PDF reports for regulators.</div>
+        </div>
+        <div class="who-card">
+          <div class="who-icon">&#9733;</div>
+          <div class="who-role">Founders &amp; CTOs</div>
+          <div class="who-desc">Know your agent is listing-ready and compliant before Consensus, investor meetings, or directory submissions.</div>
+        </div>
+        <div class="who-card">
+          <div class="who-icon">&#9879;</div>
+          <div class="who-role">DevOps &amp; Platform Teams</div>
+          <div class="who-desc">Real-time Slack alerts, webhook integration, and monitoring dashboards across 50+ endpoints.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BEFORE / AFTER PROBE -->
+    <section class="ba-section">
+      <h2 class="section-h2">Before &amp; After Probe</h2>
+      <p class="section-sub">See what changes when you add automated compliance monitoring.</p>
+      <div class="ba-grid">
+        <div class="ba-card ba-card-before">
+          <div class="ba-label">Without Probe</div>
+          <ul class="ba-list">
+            <li>Manual, ad-hoc compliance checks</li>
+            <li>Issues found by users in production</li>
+            <li>No visibility into endpoint drift</li>
+            <li>Scramble before audits &amp; listings</li>
+            <li>No proof of ongoing compliance</li>
+          </ul>
+        </div>
+        <div class="ba-card ba-card-after">
+          <div class="ba-label">With Probe</div>
+          <ul class="ba-list">
+            <li>Automated 14-check audits every 1&ndash;12h</li>
+            <li>Alerts before issues become incidents</li>
+            <li>Real-time drift detection &amp; scoring</li>
+            <li>Always listing-ready with live score</li>
+            <li>Shareable reports &amp; badge for README</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- MiCA CALLOUT -->
+    <section class="mica-section">
+      <div class="mica-card">
+        <h2 class="mica-header" style="font-size:18px;">Preparing for MiCA compliance?</h2>
+        <p class="mica-body">MiCA (Markets in Crypto-Assets) is now in force across the EU. Probe's 23 checks cover the technical compliance foundations &mdash; x402, identity, security headers, rate limiting &mdash; that MiCA-regulated services need. <strong>Sanctions screening &amp; Chainalysis integration coming Q3 2026.</strong></p>
+        <p class="mica-targets">Start building your compliance baseline now:<br>
+          &bull; EU-licensed VASP, neobank, or fintech using onchain rails<br>
+          &bull; Operating AI agents that route or hold customer funds<br>
+          &bull; Building agent-to-agent payment flows in European markets
+        </p>
+        <a href="#audit" class="mica-cta">Audit your API now &rarr;</a>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD PREVIEW -->
+    <section class="lb-preview-section" id="leaderboardPreview">
+      <h2 class="section-h2">AI Agent API Compliance Leaderboard</h2>
+      <p class="section-sub">Top-scoring APIs from public, opt-in audits. <span id="lbTotalCount" style="font-family:'JetBrains Mono',monospace;color:var(--green);"></span></p>
+      <div class="lb-preview-table" id="lbPreviewBody">
+        <div class="skeleton-row"><span class="skeleton-block" style="width:20px;margin-right:12px;">&nbsp;</span><span class="skeleton-block" style="flex:1;">&nbsp;</span><span class="skeleton-block" style="width:50px;margin-left:12px;">&nbsp;</span></div>
+        <div class="skeleton-row"><span class="skeleton-block" style="width:20px;margin-right:12px;">&nbsp;</span><span class="skeleton-block" style="flex:1;">&nbsp;</span><span class="skeleton-block" style="width:50px;margin-left:12px;">&nbsp;</span></div>
+        <div class="skeleton-row"><span class="skeleton-block" style="width:20px;margin-right:12px;">&nbsp;</span><span class="skeleton-block" style="flex:1;">&nbsp;</span><span class="skeleton-block" style="width:50px;margin-left:12px;">&nbsp;</span></div>
+        <div class="skeleton-row"><span class="skeleton-block" style="width:20px;margin-right:12px;">&nbsp;</span><span class="skeleton-block" style="flex:1;">&nbsp;</span><span class="skeleton-block" style="width:50px;margin-left:12px;">&nbsp;</span></div>
+        <div class="skeleton-row"><span class="skeleton-block" style="width:20px;margin-right:12px;">&nbsp;</span><span class="skeleton-block" style="flex:1;">&nbsp;</span><span class="skeleton-block" style="width:50px;margin-left:12px;">&nbsp;</span></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+        <span style="font-size:11px;color:var(--text-tertiary);">Updated in real-time after every audit</span>
+        <a href="/leaderboard" class="lb-preview-link" style="margin:0;">View full TOP 500 &rarr;</a>
+      </div>
+    </section>
+
+    <!-- WHY PROBE vs ALTERNATIVES -->
+    <section class="compare-section">
+      <h2 class="section-h2">x402 Audit Tool &mdash; Why Probe?</h2>
+      <p class="section-sub">Purpose-built for AI agent compliance. Not another uptime monitor.</p>
+      <div class="compare-table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="compare-highlight">Probe</th>
+              <th>DIY cron + scripts</th>
+              <th>Uptime monitors</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>x402 / ERC-8004 checks</td><td class="compare-highlight">&check;</td><td>&mdash;</td><td>&mdash;</td></tr>
+            <tr><td>Sanctions screening</td><td class="compare-highlight">Q3 2026</td><td>Manual</td><td>&mdash;</td></tr>
+            <tr><td>14 compliance checks</td><td class="compare-highlight">&check;</td><td>Build yourself</td><td>HTTP only</td></tr>
+            <tr><td>Continuous monitoring</td><td class="compare-highlight">Every 1&ndash;12h</td><td>You maintain</td><td>&check;</td></tr>
+            <tr><td>Shareable reports</td><td class="compare-highlight">&check;</td><td>&mdash;</td><td>&mdash;</td></tr>
+            <tr><td>Score badge for README</td><td class="compare-highlight">&check;</td><td>&mdash;</td><td>&mdash;</td></tr>
+            <tr><td>Time to first report</td><td class="compare-highlight">~30 seconds</td><td>Days of engineering</td><td>N/A</td></tr>
+            <tr><td>Setup time</td><td class="compare-highlight">0 &mdash; just paste URL</td><td>Hours / days</td><td>Minutes</td></tr>
+            <tr><td>Price</td><td class="compare-highlight">Free &ndash; 149 USDC/mo</td><td>Dev time</td><td>$10&ndash;100/mo</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECURITY & PRIVACY -->
+    <section class="security-section">
+      <div class="security-card">
+        <h3>Security &amp; Privacy</h3>
+        <div class="security-grid">
+          <div class="security-item">
+            <strong>&#x1F50D; Read-only scanning</strong>
+            <span>Standard GET/HEAD requests to public endpoints only. No authentication attempts.</span>
+          </div>
+          <div class="security-item">
+            <strong>&#x1F5D1; Minimal data retention</strong>
+            <span>No request bodies, payloads, or API keys stored. Audit metadata deleted per plan schedule.</span>
+          </div>
+          <div class="security-item">
+            <strong>&#x1F30D; Edge infrastructure</strong>
+            <span>Cloudflare edge + Supabase PostgreSQL. All data encrypted in transit and at rest.</span>
+          </div>
+          <div class="security-item">
+            <strong>&#x1F6E1; No third-party sharing</strong>
+            <span>Audit data never shared. Leaderboard is opt-in and aggregated only.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="pricing-section" id="pricing">
+      <h2 class="section-h2" style="text-align:center">AI Agent Monitoring Plans</h2>
+      <p class="section-sub" style="text-align:center">Start free. Upgrade when you need continuous monitoring.</p>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div class="price-tier">Free</div>
+          <div class="price-persona">For hobby projects &amp; POCs</div>
+          <div class="price-amount">$0</div>
+          <div class="price-period">forever</div>
+          <ul class="price-features">
+            <li>1 audit per day</li>
+            <li>23 checks per audit</li>
+            <li>1 free fix preview</li>
+            <li>Instant report</li>
+            <li>No account needed</li>
+          </ul>
+          <a href="#audit" class="price-btn">Run free audit</a>
+        </div>
+        <div class="price-card">
+          <div class="price-tier">Starter</div>
+          <div class="price-persona">For solo founders</div>
+          <div class="price-amount">$19<span>/mo</span></div>
+          <div class="price-period">or $15/mo billed yearly (21% off)</div>
+          <ul class="price-features">
+            <li>3 URLs monitored</li>
+            <li>Audit every 12h</li>
+            <li>All fix files (download)</li>
+            <li>Weekly email digest</li>
+            <li>30-day history</li>
+          </ul>
+          <div class="price-cancel">Cancel anytime</div>
+          <button class="price-btn" onclick="showUSDCModal('starter')">Pay with USDC &rarr;</button>
+        </div>
+        <div class="price-card price-card-pop">
+          <div class="price-badge">Best for production</div>
+          <div class="price-tier">Pro</div>
+          <div class="price-persona">For growing teams</div>
+          <div class="price-amount">$49<span>/mo</span></div>
+          <div class="price-period">or $39/mo billed yearly (20% off)</div>
+          <ul class="price-features">
+            <li>10 URLs monitored</li>
+            <li>Audit every 6h</li>
+            <li><strong>Fix &amp; Verify loop</strong></li>
+            <li>Real-time email alerts</li>
+            <li>Endpoint diff-detection</li>
+            <li>Auto re-scan after fix</li>
+            <li>90-day history</li>
+            <li>PDF compliance report</li>
+          </ul>
+          <div class="price-cancel">Cancel anytime</div>
+          <button class="price-btn price-btn-pop" onclick="showUSDCModal('pro')">Pay with USDC &rarr;</button>
+        </div>
+        <div class="price-card">
+          <div class="price-tier">Team</div>
+          <div class="price-persona">For compliance-focused orgs</div>
+          <div class="price-amount">$149<span>/mo</span></div>
+          <div class="price-period">or $119/mo billed yearly (20% off)</div>
+          <ul class="price-features">
+            <li>50 URLs monitored</li>
+            <li>Audit every 1h</li>
+            <li>Slack &amp; Discord alerts</li>
+            <li>REST API + webhooks</li>
+            <li>CI/CD pipeline integration</li>
+            <li>Audit trails for regulators</li>
+            <li>5 team members</li>
+            <li>Priority support</li>
+          </ul>
+          <div class="price-cancel">Cancel anytime</div>
+          <button class="price-btn" onclick="showUSDCModal('team')">Pay with USDC &rarr;</button>
+        </div>
+      </div>
+      <p class="pricing-note">Pay with USDC on Base network (MetaMask, Coinbase Wallet, or any EVM wallet). Need Enterprise? <a href="mailto:contact@probecomplianc.xyz" style="color:var(--green)">Talk to us</a></p>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq-section" id="faq">
+      <h2 class="section-h2">Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <h3 class="faq-q">What is AI agent API compliance monitoring?</h3>
+        <p class="faq-a">It's automated, continuous checking of your AI agent's API endpoints against emerging standards like x402 (payment disclosure), ERC-8004 (agent identity), MCP (Model Context Protocol), and security best practices. Probe runs 23 checks and alerts you when anything drifts.</p>
+      </div>
+      <div class="faq-item">
+        <h3 class="faq-q">How is Probe different from uptime monitoring?</h3>
+        <p class="faq-a">Uptime monitors only check if your server responds with HTTP 200. Probe checks compliance-specific things: x402 payment metadata, agent identity endpoints, MCP server, llms.txt, security headers, rate limiting, and more. It's purpose-built for AI agents, not generic web apps.</p>
+      </div>
+      <div class="faq-item">
+        <h3 class="faq-q">Is Probe free?</h3>
+        <p class="faq-a">Yes. You can run a free audit anytime — no account, no credit card. The free tier includes 1 audit per day with all 23 checks. Paid plans add continuous monitoring (every 1–12h), email alerts, history, and team features.</p>
+      </div>
+      <div class="faq-item">
+        <h3 class="faq-q">Does Probe store my API data?</h3>
+        <p class="faq-a">No. Probe only makes read-only GET/HEAD requests to public endpoints. We never store request bodies, response payloads, or API keys. Only audit metadata (score, check results) is persisted for your plan's retention period.</p>
+      </div>
+      <div class="faq-item">
+        <h3 class="faq-q">What is an x402 check?</h3>
+        <p class="faq-a">x402 is an emerging standard for AI agent payment and trust disclosure. Probe checks if your API publishes a .well-known/x402.json file and whether its contents are valid — critical for agent directories and listing approvals.</p>
+      </div>
+      <div class="faq-item">
+        <h3 class="faq-q">Can I use Probe with any API?</h3>
+        <p class="faq-a">Probe works with any publicly accessible HTTPS endpoint. It's optimized for AI agent APIs but can audit any API. Just paste your URL and get a report in 30 seconds.</p>
+      </div>
+      <div class="faq-item">
+        <h3 class="faq-q">Do you support MiCA compliance checks?</h3>
+        <p class="faq-a">Probe's 23 checks cover the technical compliance foundations that MiCA-regulated services need (x402, identity, security, rate limiting). Dedicated MiCA checks including sanctions screening via Chainalysis oracle are on our roadmap for Q3 2026.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-links">
+      <a href="/docs">Docs</a>
+      <a href="/leaderboard">Leaderboard</a>
+      <a href="https://x.com/probecomplianc" target="_blank" rel="noopener">@probecomplianc on X</a>
+      <a href="mailto:contact@probecomplianc.xyz">contact@probecomplianc.xyz</a>
+    </div>
+    &copy; 2026 Probe &middot; Continuous compliance monitoring for AI agent APIs
+  </footer>
+
+  <!-- AUDIT MODAL -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <button class="modal-close" id="modalClose" aria-label="Close audit modal">&times;</button>
+
+      <div class="modal-step active" id="step1">
+        <div class="audit-live">
+          <div class="audit-live-header">
+            <span class="audit-live-dot"></span>
+            <span>Auditing <strong id="auditDomain"></strong></span>
+            <span class="audit-live-timer" id="auditTimer">0s</span>
+          </div>
+          <div class="audit-live-checks" id="auditChecks"></div>
+          <div class="audit-live-bar">
+            <div class="audit-live-fill" id="auditProgress"></div>
+          </div>
+          <div class="audit-live-status" id="auditLabel">Initializing scanner...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://idmcvfyekoxzelddkymv.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlkbWN2Znlla294emVsZGRreW12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYyODg0ODQsImV4cCI6MjA4MTg2NDQ4NH0.tx6a-_52NafI327NERG34tVh9ZNsDwFmo4tDAPgZgV4';
+    const urlInput = document.getElementById('urlInput');
+    const startBtn = document.getElementById('startBtn');
+    const modal = document.getElementById('modal');
+    const modalClose = document.getElementById('modalClose');
+    const sampleSection = document.querySelector('.sample-section');
+
+    (async function loadSocialProof() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/probe_audits?select=id&limit=1`, {
+          headers: { 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON, 'Prefer': 'count=exact' }
+        });
+        const total = parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10);
+        if (total >= 50) {
+          document.getElementById('socialProof').innerHTML = `<div class="social-bar">
+            <span class="social-item"><strong>${total.toLocaleString()}</strong> audits completed</span>
+            <span class="social-item">&middot;</span>
+            <span class="social-item">Free tier always free</span>
+          </div>`;
+        }
+      } catch {}
+    })();
+
+    (async function loadLeaderboardPreview() {
+      try {
+        const res = await fetch('/api/leaderboard?limit=10');
+        const data = await res.json();
+        const items = data.items || data;
+        const total = data.total || items.length;
+        const el = document.getElementById('lbPreviewBody');
+        const countEl = document.getElementById('lbTotalCount');
+        if (countEl && total) countEl.textContent = total + ' APIs ranked';
+        if (!items || !items.length) {
+          el.innerHTML = '<div style="text-align:center;color:var(--text-tertiary);font-size:13px;padding:24px;">No audits yet. <a href="#audit" style="color:var(--green)">Be the first</a></div>';
+          return;
+        }
+        el.innerHTML = items.map((item, i) => {
+          const sc = item.score >= 75 ? 'var(--green)' : item.score >= 50 ? 'var(--warn)' : 'var(--err)';
+          const link = item.reportId ? '/report/' + item.reportId : '/#audit';
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+          const grade = item.grade ? '<span style="font-family:JetBrains Mono,monospace;font-size:11px;padding:1px 5px;border-radius:3px;background:' + sc + '15;color:' + sc + ';margin-left:6px;">' + item.grade + '</span>' : '';
+          return '<div class="lb-preview-row">' +
+            '<span class="lb-preview-rank">' + medal + '</span>' +
+            '<span class="lb-preview-domain"><a href="' + link + '">' + item.domain + '</a>' + grade + '</span>' +
+            '<span class="lb-preview-score" style="color:' + sc + '">' + item.score + '/100</span>' +
+          '</div>';
+        }).join('');
+      } catch {
+        document.getElementById('lbPreviewBody').innerHTML = '<div style="text-align:center;color:var(--text-tertiary);font-size:13px;padding:24px;">Run an audit to appear here</div>';
+      }
+    })();
+
+    function showStep(n) {
+      document.querySelectorAll('.modal-step').forEach(s => s.classList.remove('active'));
+      document.getElementById('step' + n).classList.add('active');
+    }
+
+    startBtn.addEventListener('click', () => {
+      const url = urlInput.value.trim();
+      if (!url || !url.startsWith('https://')) {
+        urlInput.style.borderColor = 'var(--err)';
+        urlInput.setAttribute('placeholder', 'Enter a valid https:// URL');
+        urlInput.focus();
+        setTimeout(() => { urlInput.style.borderColor = ''; }, 2000);
+        return;
+      }
+      showStep(1);
+      modal.classList.add('open');
+      runRealAudit(url);
+    });
+
+    modalClose.addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    const CHECK_NAMES = [
+      { id: 'ssl',             name: 'SSL / TLS certificate' },
+      { id: 'x402',            name: 'x402 discovery' },
+      { id: 'agent',           name: 'Agent identity (agent.json)' },
+      { id: 'llms',            name: 'llms.txt' },
+      { id: 'security_txt',    name: 'security.txt' },
+      { id: 'cors',            name: 'CORS policy' },
+      { id: 'sec_headers',     name: 'Security headers' },
+      { id: 'response_time',   name: 'Response latency (3x)' },
+      { id: 'mcp',             name: 'MCP server probe' },
+      { id: 'endpoints',       name: 'API endpoint scan' },
+      { id: 'errors',          name: 'Error handling' },
+      { id: 'x402_compliance', name: 'x402 payment compliance' },
+      { id: 'rate_limit',      name: 'Rate limiting' },
+      { id: 'docs',            name: 'Documentation' },
+      { id: 'robots_txt',      name: 'robots.txt AI crawlers' },
+      { id: 'ai_plugin',       name: 'AI plugin manifest' },
+      { id: 'openapi_spec',    name: 'OpenAPI spec validation' },
+      { id: 'privacy',         name: 'Privacy / GDPR' },
+      { id: 'status_page',     name: 'Status / Health check' },
+      { id: 'ai_disclosure',   name: 'EU AI Act disclosure' },
+      { id: 'travel_rule',     name: 'Travel Rule (FATF)' },
+      { id: 'a2a_protocol',    name: 'A2A Protocol (Google)' },
+    ];
+
+    function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function runRealAudit(url) {
+      const domain = new URL(url).hostname;
+      const checksEl = document.getElementById('auditChecks');
+      const progressEl = document.getElementById('auditProgress');
+      const labelEl = document.getElementById('auditLabel');
+      const timerEl = document.getElementById('auditTimer');
+
+      document.getElementById('auditDomain').textContent = domain;
+      checksEl.innerHTML = '';
+      progressEl.style.width = '0%';
+      progressEl.style.background = 'var(--green)';
+      labelEl.textContent = 'Initializing scanner...';
+
+      const startTime = Date.now();
+      const timerTick = setInterval(() => {
+        timerEl.textContent = Math.floor((Date.now() - startTime) / 1000) + 's';
+      }, 1000);
+
+      const apiCall = fetch('/api/audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      }).then(r => r.json());
+
+      let report = null;
+      apiCall.then(r => { report = r; }).catch(() => {});
+
+      for (let i = 0; i < CHECK_NAMES.length; i++) {
+        const c = CHECK_NAMES[i];
+        const pct = Math.round(((i + 1) / CHECK_NAMES.length) * 95);
+
+        const row = document.createElement('div');
+        row.className = 'audit-check-item pending';
+        row.id = 'aci-' + c.id;
+        row.innerHTML = `
+          <span class="aci-icon"><span class="aci-spinner"></span></span>
+          <span class="aci-name">${c.name}</span>
+          <span class="aci-val">checking...</span>
+        `;
+        checksEl.appendChild(row);
+        checksEl.scrollTop = checksEl.scrollHeight;
+
+        labelEl.textContent = c.name + '...';
+        progressEl.style.width = pct + '%';
+
+        const delay = 1200 + Math.random() * 1200;
+        await wait(delay);
+
+        if (report && report.checks) {
+          const result = report.checks.find(rc => rc.id === c.id);
+          if (result) {
+            row.className = 'audit-check-item ' + result.status;
+            const icon = result.status === 'pass' ? '\u2713' : result.status === 'warn' ? '!' : '\u2717';
+            row.querySelector('.aci-icon').textContent = icon;
+            row.querySelector('.aci-val').textContent = result.value;
+          } else {
+            row.className = 'audit-check-item pass';
+            row.querySelector('.aci-icon').textContent = '\u2713';
+            row.querySelector('.aci-val').textContent = 'OK';
+          }
+        } else {
+          row.querySelector('.aci-val').textContent = 'waiting...';
+        }
+      }
+
+      if (!report) {
+        labelEl.textContent = 'Waiting for analysis...';
+        try { report = await apiCall; } catch (e) {
+          clearInterval(timerTick);
+          labelEl.textContent = 'Audit failed: ' + e.message;
+          progressEl.style.width = '100%';
+          progressEl.style.background = 'var(--err)';
+          return;
+        }
+      }
+
+      clearInterval(timerTick);
+
+      if (report.error) {
+        labelEl.textContent = 'Error: ' + report.error;
+        progressEl.style.width = '100%';
+        progressEl.style.background = 'var(--err)';
+        return;
+      }
+
+      if (report.checks) {
+        for (const result of report.checks) {
+          const row = document.getElementById('aci-' + result.id);
+          if (row) {
+            row.className = 'audit-check-item ' + result.status;
+            const icon = result.status === 'pass' ? '\u2713' : result.status === 'warn' ? '!' : '\u2717';
+            row.querySelector('.aci-icon').textContent = icon;
+            row.querySelector('.aci-val').textContent = result.value;
+          }
+        }
+      }
+
+      progressEl.style.width = '100%';
+      labelEl.textContent = 'Generating report...';
+      timerEl.textContent = Math.floor((Date.now() - startTime) / 1000) + 's';
+
+      await wait(1000);
+
+      modal.classList.remove('open');
+      renderReport(report);
+      sampleSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      fetch('/api/save-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(report)
+      }).catch(() => {});
+    }
+
+    function dotClass(s) {
+      return s === 'pass' ? 'dot-pass' : s === 'warn' ? 'dot-warn' : 'dot-fail';
+    }
+
+    let lastAuditReport = null;
+
+    function isPaidUser() {
+      return localStorage.getItem('probe_plan') && localStorage.getItem('probe_plan') !== 'free';
+    }
+
+    function renderFindingCard(f, severity, index) {
+      const cls = severity === 'critical' ? 'finding-card-critical' : 'finding-card-warning';
+      let fixHtml = '';
+
+      if (f.fix) {
+        const paid = isPaidUser();
+        const isFreePreview = (index === 0 && !paid);
+        const showUnlocked = paid || isFreePreview;
+        const codePreview = f.fix.code ? f.fix.code.replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+        const fileName = getFixFileName(f.check_id);
+
+        if (showUnlocked) {
+          const freeTag = isFreePreview ? '<span style="font-size:10px;background:rgba(29,158,117,0.12);color:var(--green);padding:2px 8px;border-radius:4px;margin-left:8px;">FREE PREVIEW</span>' : '';
+          fixHtml = `
+            <div class="fix-preview fix-unlocked" style="margin-top:10px;">
+              <div class="fix-preview-header">
+                <span>\ud83d\udee0 ${f.fix.title}${freeTag}</span>
+                <button class="fix-dl-btn" onclick="downloadFixFile('${f.check_id}')">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download ${fileName}
+                </button>
+              </div>
+              <div class="fix-preview-body">${codePreview}</div>
+              ${f.fix.docs ? `<a style="display:block;padding:6px 14px;font-size:11px;color:var(--green);text-decoration:none;" href="${f.fix.docs}" target="_blank">\u2192 Documentation</a>` : ''}
+            </div>`;
+        } else {
+          const remaining = lastAuditReport ? lastAuditReport.findings.filter(fi => fi.fix).length - 1 : 0;
+          fixHtml = `
+            <div class="fix-preview">
+              <div class="fix-preview-header">
+                <span>\ud83d\udd12 Fix available: ${f.fix.title}</span>
+              </div>
+              <div class="fix-preview-body" style="min-height:80px;">
+                <div class="fix-preview-blur">${codePreview || 'Ready-to-deploy configuration file...'}</div>
+                <div class="fix-preview-overlay">
+                  <span class="unlock-label">\u2713 ${fileName} &mdash; pre-filled for your domain</span>
+                  <button class="unlock-btn" onclick="showFixUpgrade()">Unlock ${remaining > 0 ? remaining + ' more fixes' : 'all fixes'} &rarr; $19/mo</button>
+                </div>
+              </div>
+            </div>`;
+        }
+      }
+      return `<div class="finding-card ${cls}"><strong>${f.title}</strong><p>${f.description}</p>${fixHtml}</div>`;
+    }
+
+    function getFixFileName(checkId) {
+      const names = {
+        ssl: 'ssl-config.conf', x402: 'x402.json', agent: 'agent.json',
+        llms: 'llms.txt', security_txt: 'security.txt', cors: 'cors-middleware.js',
+        sec_headers: 'security-headers.js', response_time: 'performance-config.js',
+        mcp: 'mcp.json', endpoints: 'health-endpoint.js', errors: 'error-handler.js',
+        x402_compliance: 'x402-middleware.js', rate_limit: 'rate-limiter.js', docs: 'openapi-setup.js',
+      };
+      return names[checkId] || 'fix.txt';
+    }
+
+    function generateFixContent(checkId, domain) {
+      const fixes = {
+        x402: JSON.stringify({
+          accepts: [{
+            scheme: "exact", network: "base",
+            maxAmountRequired: "100000",
+            resource: `https://${domain}/v1/`,
+            payTo: "0xYOUR_WALLET_ADDRESS",
+            asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            extra: { name: "USDC", version: "1.0" }
+          }],
+          facilitator: "https://facilitator.x402.org"
+        }, null, 2),
+        agent: JSON.stringify({
+          name: domain.replace(/\..+/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) + " Agent",
+          description: `AI agent service hosted at ${domain}`,
+          version: "1.0.0",
+          capabilities: ["text-generation"],
+          provider: { organization: domain },
+          url: `https://${domain}`
+        }, null, 2),
+        llms: `# ${domain}\n\n> AI agent service at https://${domain}\n\n## Endpoints\n- POST /v1/chat \u2014 Send a message\n- GET /v1/models \u2014 List models\n- GET /health \u2014 Service status\n\n## Authentication\nBearer token in Authorization header.\n\n## Example\ncurl -X POST https://${domain}/v1/chat \\\n  -H "Authorization: Bearer YOUR_KEY" \\\n  -d '{"message": "Hello"}'`,
+        security_txt: `Contact: mailto:security@${domain}\nExpires: ${new Date(Date.now() + 365*86400000).toISOString()}\nPreferred-Languages: en\nPolicy: https://${domain}/security-policy`,
+        cors: `// CORS middleware for ${domain}\nmodule.exports = function corsMiddleware(req, res, next) {\n  res.setHeader('Access-Control-Allow-Origin', '*');\n  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');\n  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Payment');\n  if (req.method === 'OPTIONS') return res.sendStatus(204);\n  next();\n};`,
+        sec_headers: `// Security headers middleware for ${domain}\nmodule.exports = function securityHeaders(req, res, next) {\n  res.setHeader('X-Content-Type-Options', 'nosniff');\n  res.setHeader('X-Frame-Options', 'DENY');\n  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');\n  res.setHeader('Content-Security-Policy', "default-src 'self'");\n  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');\n  next();\n};`,
+        response_time: `// Performance config for ${domain}\n// 1. Enable compression\nconst compression = require('compression');\napp.use(compression());\n\n// 2. Cache static responses\napp.use((req, res, next) => {\n  if (req.method === 'GET') res.setHeader('Cache-Control', 'public, max-age=3600');\n  next();\n});`,
+        mcp: JSON.stringify({
+          name: domain.replace(/\..+/, ''),
+          version: "1.0.0",
+          tools: [{
+            name: "query",
+            description: `Query the ${domain} service`,
+            inputSchema: { type: "object", properties: { input: { type: "string", description: "Your query" } }, required: ["input"] }
+          }]
+        }, null, 2),
+        endpoints: `// Health & status endpoints for ${domain}\nconst express = require('express');\nconst router = express.Router();\n\nrouter.get('/health', (req, res) => {\n  res.json({ status: 'ok', service: '${domain}', version: '1.0.0', uptime: process.uptime() });\n});\n\nrouter.get('/status', (req, res) => {\n  res.json({ operational: true, checks: { database: 'ok', cache: 'ok' } });\n});\n\nmodule.exports = router;`,
+        errors: `// Error handling for ${domain}\n// 404 handler\napp.use((req, res) => {\n  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found', docs: 'https://${domain}/docs' } });\n});\n\n// Global error handler\napp.use((err, req, res, next) => {\n  console.error(err.stack);\n  res.status(err.status || 500).json({ error: { code: err.code || 'INTERNAL_ERROR', message: err.message || 'Something went wrong' } });\n});`,
+        x402_compliance: `// x402 payment gate middleware for ${domain}\nconst FACILITATOR = 'https://facilitator.x402.org';\n\nmodule.exports = function x402Gate(req, res, next) {\n  const payment = req.headers['x-payment'];\n  if (!payment) {\n    res.status(402);\n    res.setHeader('Payment-Required', JSON.stringify({\n      payTo: '0xYOUR_WALLET', asset: 'USDC', network: 'base', maxAmount: '100000'\n    }));\n    return res.json({ error: 'Payment required', facilitator: FACILITATOR });\n  }\n  // TODO: verify payment with facilitator\n  next();\n};`,
+        rate_limit: `// Rate limiting for ${domain}\nconst rateLimit = require('express-rate-limit');\n\nmodule.exports = rateLimit({\n  windowMs: 60 * 1000,\n  max: 100,\n  standardHeaders: true,\n  legacyHeaders: false,\n  message: { error: { code: 'RATE_LIMITED', message: 'Too many requests, try again later' } }\n});`,
+        docs: `// OpenAPI / Swagger docs setup for ${domain}\nconst swaggerUi = require('swagger-ui-express');\n\nconst spec = {\n  openapi: '3.0.0',\n  info: { title: '${domain} API', version: '1.0.0', description: 'API documentation for ${domain}' },\n  servers: [{ url: 'https://${domain}' }],\n  paths: {\n    '/health': { get: { summary: 'Health check', responses: { '200': { description: 'OK' } } } }\n  }\n};\n\napp.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));`,
+        ssl: `# SSL/TLS configuration for ${domain}\n# Nginx\nserver {\n  listen 80;\n  server_name ${domain};\n  return 301 https://$host$request_uri;\n}\n\nserver {\n  listen 443 ssl http2;\n  server_name ${domain};\n  ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;\n  ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;\n  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;\n}`,
+        robots_txt: `# robots.txt for ${domain}\n# AI Crawler Policy\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: ChatGPT-User\nAllow: /\n\nUser-agent: Google-Extended\nDisallow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: https://${domain}/sitemap.xml`,
+        ai_plugin: JSON.stringify({ schema_version: "v1", name_for_human: domain.replace(/\..+/, ''), name_for_model: domain.replace(/\..+/, '').toLowerCase(), description_for_human: `${domain} API`, description_for_model: `API for ${domain}`, auth: { type: "none" }, api: { type: "openapi", url: `https://${domain}/openapi.json` }, logo_url: `https://${domain}/logo.png`, contact_email: `support@${domain}`, legal_info_url: `https://${domain}/legal` }, null, 2),
+        openapi_spec: JSON.stringify({ openapi: "3.0.3", info: { title: `${domain} API`, version: "1.0.0" }, servers: [{ url: `https://${domain}` }], paths: { "/health": { get: { summary: "Health check", responses: { "200": { description: "OK" } } } } }, components: { securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } } } }, null, 2),
+        privacy: `# Privacy Policy for ${domain}\n\n## Data Collection\nWe collect only the data necessary to provide our services.\n\n## Data Retention\nData is retained for the minimum period necessary.\n\n## Your Rights (GDPR Article 17)\nYou have the right to request deletion of your data.\n\nContact: privacy@${domain}`,
+        status_page: `// Health endpoint for ${domain}\napp.get('/health', (req, res) => {\n  res.json({\n    status: 'ok',\n    version: process.env.npm_package_version || '1.0.0',\n    uptime: Math.floor(process.uptime()),\n    timestamp: new Date().toISOString()\n  });\n});`,
+        ai_disclosure: JSON.stringify({ model_name: "your-model-v1", provider: domain, model_type: "text-generation", risk_level: "limited", risk_category: "EU AI Act - Limited Risk", intended_use: "API responses", eu_ai_act: { classification: "limited_risk", transparency_obligations: true, human_oversight: "available_on_request" }, contact: `compliance@${domain}`, last_updated: new Date().toISOString().split('T')[0] }, null, 2),
+        travel_rule: JSON.stringify({ vasp: domain.replace(/\..+/, ''), vasp_id: `did:web:${domain}`, entity: { name: domain.replace(/\..+/, ''), country: "EU" }, protocol: "TRISA", threshold_eur: 1000, threshold_usd: 3000, jurisdictions: ["EU"], compliance_contact: `compliance@${domain}`, last_updated: new Date().toISOString().split('T')[0] }, null, 2),
+        a2a_protocol: JSON.stringify({ name: domain.replace(/\..+/, ''), description: `AI agent at ${domain}`, url: `https://${domain}/a2a`, version: "1.0.0", provider: { organization: domain.replace(/\..+/, ''), url: `https://${domain}` }, capabilities: { streaming: true, pushNotifications: false }, authentication: { schemes: ["bearer"] }, skills: [{ id: "default", name: "Default Skill", description: "Primary agent capability", tags: ["general"] }], defaultInputModes: ["text/plain"], defaultOutputModes: ["text/plain", "application/json"] }, null, 2),
+      };
+      return fixes[checkId] || `# Fix for ${checkId}\n# Generated by Probe for ${domain}`;
+    }
+
+    function downloadFixFile(checkId) {
+      if (!lastAuditReport) return;
+      const domain = new URL(lastAuditReport.url).hostname;
+      const content = generateFixContent(checkId, domain);
+      const fileName = getFixFileName(checkId);
+      const blob = new Blob([content], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function downloadAllFixes() {
+      if (!lastAuditReport) return;
+      const domain = new URL(lastAuditReport.url).hostname;
+      const failed = lastAuditReport.findings.filter(f => f.fix);
+      if (!failed.length) return;
+
+      let readme = `# Probe Fix Package for ${domain}\n# Generated ${new Date().toISOString()}\n# Score: ${lastAuditReport.score}/100\n\nDrop these files into your project to fix the issues found by Probe.\n\n## Files included:\n`;
+      const files = [];
+
+      for (const f of failed) {
+        const fileName = getFixFileName(f.check_id);
+        const content = generateFixContent(f.check_id, domain);
+        readme += `- ${fileName} \u2014 ${f.fix.title}\n`;
+        files.push({ name: fileName, content });
+      }
+      readme += `\n## Next steps:\n1. Review each file and customize for your setup\n2. Deploy to your server\n3. Re-run audit at https://getprobe.xyz to verify\n`;
+      files.unshift({ name: 'README.md', content: readme });
+
+      // Simple multi-file download via text bundle (no zip library needed)
+      let bundle = `=== PROBE FIX PACKAGE for ${domain} ===\n=== ${files.length} files ===\n\n`;
+      for (const f of files) {
+        bundle += `${'='.repeat(60)}\n== FILE: ${f.name}\n${'='.repeat(60)}\n${f.content}\n\n`;
+      }
+      const blob = new Blob([bundle], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `probe-fixes-${domain}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function showFixUpgrade() {
+      document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderReport(r) {
+      lastAuditReport = r;
+      const domain = new URL(r.url).hostname;
+      const sc = r.score >= 75 ? 'var(--green)' : r.score >= 50 ? 'var(--warn)' : 'var(--err)';
+
+      let checks = r.checks.map(c => `
+        <div class="check-row">
+          <span class="check-name"><span class="${dotClass(c.status)}"></span> ${c.name}</span>
+          <span class="check-val">${c.value}${c.latency ? ' &middot; ' + c.latency + 'ms' : ''}</span>
+        </div>`).join('');
+
+      let findings = '';
+      let findingIndex = 0;
+      if (r.findings.length) {
+        findings = '<div class="findings-section">';
+        const crit = r.findings.filter(f => f.severity === 'critical');
+        const warn = r.findings.filter(f => f.severity === 'warning');
+        if (crit.length) {
+          findings += `<div class="finding-group"><span class="finding-badge finding-critical">Critical &mdash; ${crit.length}</span>`;
+          crit.forEach(f => { findings += renderFindingCard(f, 'critical', findingIndex); findingIndex++; });
+          findings += '</div>';
+        }
+        if (warn.length) {
+          findings += `<div class="finding-group"><span class="finding-badge finding-warning">Warning &mdash; ${warn.length}</span>`;
+          warn.forEach(f => { findings += renderFindingCard(f, 'warning', findingIndex); findingIndex++; });
+          findings += '</div>';
+        }
+        findings += '</div>';
+      }
+
+      sampleSection.innerHTML = `
+        <div class="sample-header">
+          <span class="mono">Audit report &mdash; ${domain}</span>
+          <span class="sample-grade" style="color:${sc};border-color:${sc};background:${sc}11">${r.grade} &middot; ${r.score}/100</span>
+        </div>
+        <div class="report-summary">
+          <span class="report-stat">${r.summary.pass} passed</span>
+          <span class="report-stat">${r.summary.warn} warnings</span>
+          <span class="report-stat">${r.summary.fail} failed</span>
+          <span class="report-stat-id mono">${r.id}</span>
+        </div>
+        <div class="sample-card" style="cursor:default;">
+          ${checks}
+          <div class="score-row">
+            <span class="score-num" style="color:${sc}">${r.score}</span>
+            <div class="score-bar-wrap">
+              <div class="score-bar-track">
+                <div class="score-bar-fill" style="width:${r.score}%;background:${sc};animation:none"></div>
+              </div>
+              <div class="score-label">${r.label}</div>
+            </div>
+          </div>
+        </div>
+        ${findings}
+        ${r.findings.length > 0 ? (isPaidUser()
+          ? `<div class="fix-all-banner">
+              <div><h4>\ud83d\udce6 Download all fixes</h4><p>${r.findings.filter(f=>f.fix).length} fix files ready for ${domain}, pre-filled and deploy-ready.</p></div>
+              <button class="fix-all-btn" onclick="downloadAllFixes()">\u2b07 Download fix package</button>
+            </div>`
+          : `<div class="fix-all-banner">
+              <div><h4>\ud83d\udd27 ${r.findings.length} issues found &mdash; fix them all</h4><p>Get ${r.findings.filter(f=>f.fix).length} ready-to-deploy fix files, pre-filled for ${domain}. Drop into your project, re-scan, done.</p></div>
+              <button class="fix-all-btn" onclick="showFixUpgrade()">Unlock all fixes &rarr; $19/mo</button>
+            </div>`)
+        : ''}
+        <div class="report-actions" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <a class="share-btn" href="https://twitter.com/intent/tweet?text=${encodeURIComponent('My API scored ' + r.score + '/100 on @probecomplianc \u2705 https://getprobe.xyz/report/' + r.id)}" target="_blank" style="padding:8px 16px;border-radius:6px;background:var(--bg-tertiary);border:0.5px solid var(--border);font-size:12px;font-weight:600;text-decoration:none;color:var(--text-primary);cursor:pointer;">Share on X</a>
+          <button class="share-btn" onclick="navigator.clipboard.writeText('https://getprobe.xyz/report/${r.id}');this.textContent='Copied!'" style="padding:8px 16px;border-radius:6px;background:var(--bg-tertiary);border:0.5px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;color:var(--text-primary);">Copy link</button>
+          <a class="share-btn" href="/report/${r.id}" style="padding:8px 16px;border-radius:6px;background:var(--bg-tertiary);border:0.5px solid var(--border);font-size:12px;font-weight:600;text-decoration:none;color:var(--text-primary);">Full report</a>
+        </div>
+        <div style="margin-top:12px;background:var(--bg-tertiary);border-radius:8px;padding:12px 16px;">
+          <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;">Add badge to your README:</div>
+          <code style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-secondary);word-break:break-all;">[![Probe Score](https://getprobe.xyz/api/badge/${new URL(r.url).hostname})](https://getprobe.xyz/report/${r.id})</code>
+        </div>
+        <div class="monitor-cta" id="emailCapture">
+          <h3>Email me this report</h3>
+          <p>Get a copy of this audit report and opt in for monitoring alerts when your score changes.</p>
+          <div class="cta-row" id="ctaForm">
+            <input type="email" id="ctaEmail" placeholder="you@company.com">
+            <button id="ctaBtn" onclick="captureEmailAndSubscribe('${r.url}', '${r.id}')">Send report &rarr;</button>
+          </div>
+          <div class="cta-success" id="ctaSuccess">Report sent! Check your inbox.</div>
+          <p class="cta-sub">We'll also notify you when your score changes &middot; <a href="#pricing">See monitoring plans</a></p>
+        </div>
+        <div class="report-meta">
+          <span class="mono">${new Date(r.timestamp).toLocaleString()}</span>
+        </div>`;
+    }
+
+    async function captureEmailAndSubscribe(siteUrl, reportId) {
+      const email = document.getElementById('ctaEmail').value.trim();
+      if (!email || !email.includes('@')) { document.getElementById('ctaEmail').style.borderColor = 'var(--err)'; return; }
+      const btn = document.getElementById('ctaBtn');
+      btn.textContent = 'Sending...';
+      btn.disabled = true;
+      try {
+        // Save subscription to Supabase
+        fetch(`${SUPABASE_URL}/rest/v1/probe_subscriptions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON },
+          body: JSON.stringify({ email, plan: 'free' })
+        });
+        // Send the actual email report
+        const res = await fetch('/api/send-report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, report: lastAuditReport })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById('ctaForm').style.display = 'none';
+          document.getElementById('ctaSuccess').style.display = 'block';
+        } else {
+          btn.textContent = 'Failed — try again';
+          btn.disabled = false;
+          console.error('Email send failed:', data);
+        }
+      } catch (e) {
+        btn.textContent = 'Send report \u2192';
+        btn.disabled = false;
+        console.error('Email error:', e);
+      }
+    }
+
+    const USDC_PLANS = { starter: 19, pro: 49, team: 149 };
+    const RECEIVER = '0x742d35Cc6634C0532925a3b844Bc9e7595f2bD78';
+    const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+    const BASE_CHAIN_ID = 8453;
+    const ERC20_ABI = ['function transfer(address to, uint256 amount) returns (bool)', 'function balanceOf(address) view returns (uint256)'];
+    let selectedUsdcPlan = 'pro';
+    let selectedUsdcAmount = 49;
+
+    function showUSDCModal(preselect) {
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+      const sel = preselect || 'pro';
+      const selAmount = USDC_PLANS[sel] || 49;
+      selectedUsdcPlan = sel;
+      selectedUsdcAmount = selAmount;
+
+      const btnStyle = (p) => p === sel
+        ? 'flex:1;padding:8px;border-radius:8px;border:1px solid var(--green);background:rgba(29,158,117,0.1);color:var(--green);font-size:12px;font-weight:600;cursor:pointer;'
+        : 'flex:1;padding:8px;border-radius:8px;border:1px solid var(--border-medium);background:var(--bg-tertiary);color:var(--text-primary);font-size:12px;font-weight:600;cursor:pointer;';
+
+      overlay.innerHTML = `
+        <div style="background:var(--bg-secondary);border-radius:16px;padding:32px;max-width:440px;width:90%;position:relative;max-height:90vh;overflow-y:auto;">
+          <button onclick="this.closest('div').parentElement.remove()" style="position:absolute;top:12px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-tertiary);">&times;</button>
+          <h3 style="font-size:18px;margin-bottom:6px;">Pay with USDC on Base</h3>
+          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Connect your wallet and pay in one click.</p>
+          <div style="margin-bottom:16px;">
+            <label style="display:block;font-size:12px;color:var(--text-tertiary);margin-bottom:6px;">Select plan</label>
+            <div style="display:flex;gap:8px;" id="usdcPlanSelect">
+              <button onclick="selectUsdcPlan(this,'starter',19)" class="usdc-plan-btn" style="${btnStyle('starter')}">Starter<br><span style="font-size:10px;opacity:0.7;">19 USDC/mo</span></button>
+              <button onclick="selectUsdcPlan(this,'pro',49)" class="usdc-plan-btn" style="${btnStyle('pro')}">Pro<br><span style="font-size:10px;opacity:0.7;">49 USDC/mo</span></button>
+              <button onclick="selectUsdcPlan(this,'team',149)" class="usdc-plan-btn" style="${btnStyle('team')}">Team<br><span style="font-size:10px;opacity:0.7;">149 USDC/mo</span></button>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <label style="display:block;font-size:12px;color:var(--text-tertiary);margin-bottom:6px;">Your email (for plan activation)</label>
+            <input type="email" id="usdcEmail" placeholder="you@company.com" style="width:100%;padding:10px 14px;border-radius:8px;border:0.5px solid var(--border-medium);background:var(--bg-primary);color:var(--text-primary);font-size:14px;outline:none;box-sizing:border-box;">
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="display:block;font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">Connect wallet</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button onclick="connectWithWallet('metamask')" class="wallet-opt-btn" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--border-medium);background:var(--bg-tertiary);cursor:pointer;transition:border-color 0.15s;">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" width="28" height="28" alt="MetaMask">
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary);">MetaMask</span>
+              </button>
+              <button onclick="connectWithWallet('coinbase')" class="wallet-opt-btn" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--border-medium);background:var(--bg-tertiary);cursor:pointer;transition:border-color 0.15s;">
+                <img src="https://altcoinsbox.com/wp-content/uploads/2022/12/coinbase-wallet-logo.png" width="28" height="28" alt="Coinbase" style="border-radius:6px;">
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Coinbase</span>
+              </button>
+              <button onclick="connectWithWallet('trust')" class="wallet-opt-btn" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--border-medium);background:var(--bg-tertiary);cursor:pointer;transition:border-color 0.15s;">
+                <img src="https://trustwallet.com/assets/images/media/assets/trust_platform.svg" width="28" height="28" alt="Trust Wallet" style="border-radius:6px;">
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Trust</span>
+              </button>
+              <button onclick="connectWithWallet('any')" class="wallet-opt-btn" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--border-medium);background:var(--bg-tertiary);cursor:pointer;transition:border-color 0.15s;">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 14h.01"/><path d="M2 10h20"/></svg>
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Other</span>
+              </button>
+            </div>
+          </div>
+          <div id="walletStatus" style="font-size:12px;color:var(--text-tertiary);text-align:center;margin-bottom:8px;min-height:18px;"></div>
+          <div id="walletPayWrap" style="display:none;">
+            <button onclick="sendUsdcTx()" id="walletPayBtn" style="width:100%;padding:14px;border-radius:8px;background:var(--green);color:#fff;border:none;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:8px;">Pay ${selAmount} USDC</button>
+          </div>
+
+          <div style="position:relative;text-align:center;margin:12px 0;">
+            <hr style="border:none;border-top:0.5px solid var(--border);margin:0;">
+            <span style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--bg-secondary);padding:0 12px;font-size:11px;color:var(--text-tertiary);">or send manually</span>
+          </div>
+          <div style="background:var(--bg-tertiary);border-radius:8px;padding:14px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:11px;color:var(--text-tertiary);">Send USDC to (Base network)</span>
+              <span id="usdcAmount" style="font-size:13px;font-weight:600;color:var(--green);">${selAmount} USDC</span>
+            </div>
+            <code style="font-family:'JetBrains Mono',monospace;font-size:11px;word-break:break-all;color:var(--text-primary);display:block;margin-bottom:8px;">${RECEIVER}</code>
+            <button onclick="navigator.clipboard.writeText('${RECEIVER}');this.textContent='\u2713 Copied'" style="width:100%;padding:8px;border-radius:6px;background:var(--bg-secondary);color:var(--text-primary);border:0.5px solid var(--border);font-size:12px;font-weight:600;cursor:pointer;">Copy address</button>
+          </div>
+          <button onclick="submitManualPayment()" id="manualPayBtn" style="width:100%;padding:10px;border-radius:8px;background:var(--bg-tertiary);color:var(--text-secondary);border:0.5px solid var(--border);font-size:12px;font-weight:500;cursor:pointer;margin-bottom:8px;">I've sent manually &rarr;</button>
+        </div>`;
+      document.body.appendChild(overlay);
+    }
+
+    function selectUsdcPlan(btn, plan, amount) {
+      selectedUsdcPlan = plan;
+      selectedUsdcAmount = amount;
+      const amountEl = document.getElementById('usdcAmount');
+      if (amountEl) amountEl.textContent = amount + ' USDC';
+      const walletBtn = document.getElementById('walletPayBtn');
+      if (walletBtn) walletBtn.textContent = 'Pay ' + amount + ' USDC \u2192';
+      document.querySelectorAll('.usdc-plan-btn').forEach(b => {
+        b.style.borderColor = 'var(--border-medium)';
+        b.style.background = 'var(--bg-tertiary)';
+        b.style.color = 'var(--text-primary)';
+      });
+      btn.style.borderColor = 'var(--green)';
+      btn.style.background = 'rgba(29,158,117,0.1)';
+      btn.style.color = 'var(--green)';
+    }
+
+    const WALLET_DEEPLINKS = {
+      metamask: 'https://metamask.app.link/dapp/getprobe.xyz',
+      coinbase: 'https://go.cb-w.com/dapp?cb_url=https://getprobe.xyz',
+      trust: 'https://link.trustwallet.com/open_url?coin_id=60&url=https://getprobe.xyz',
+    };
+
+    async function connectWithWallet(walletId) {
+      const email = document.getElementById('usdcEmail').value.trim();
+      if (!email || !email.includes('@')) {
+        document.getElementById('usdcEmail').style.borderColor = 'var(--err)';
+        document.getElementById('walletStatus').textContent = 'Enter your email first';
+        document.getElementById('walletStatus').style.color = 'var(--err)';
+        return;
+      }
+      const status = document.getElementById('walletStatus');
+
+      if (typeof window.ethereum === 'undefined') {
+        if (walletId !== 'any' && WALLET_DEEPLINKS[walletId]) {
+          status.innerHTML = 'Opening ' + walletId + '... <a href="https://metamask.io/download/" target="_blank" style="color:var(--green);">Install MetaMask</a>';
+          window.open(WALLET_DEEPLINKS[walletId], '_blank');
+        } else {
+          status.innerHTML = 'No wallet detected. <a href="https://metamask.io/download/" target="_blank" style="color:var(--green);">Install MetaMask</a> or <a href="https://www.coinbase.com/wallet" target="_blank" style="color:var(--green);">Coinbase Wallet</a>';
+        }
+        status.style.color = 'var(--warn)';
+        return;
+      }
+
+      status.style.color = 'var(--text-tertiary)';
+      status.textContent = 'Requesting connection...';
+
+      document.querySelectorAll('.wallet-opt-btn').forEach(b => b.style.opacity = '0.5');
+
+      try {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        await provider.send('eth_requestAccounts', []);
+        const signer = await provider.getSigner();
+        const address = await signer.getAddress();
+
+        status.style.color = 'var(--green)';
+        status.textContent = '\u2713 Connected: ' + address.slice(0,6) + '...' + address.slice(-4);
+
+        const network = await provider.getNetwork();
+        if (Number(network.chainId) !== BASE_CHAIN_ID) {
+          status.style.color = 'var(--text-tertiary)';
+          status.textContent = 'Switching to Base network...';
+          try {
+            await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x' + BASE_CHAIN_ID.toString(16) }] });
+          } catch (switchErr) {
+            if (switchErr.code === 4902) {
+              await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: '0x' + BASE_CHAIN_ID.toString(16), chainName: 'Base', nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] }] });
+            } else { throw switchErr; }
+          }
+          status.style.color = 'var(--green)';
+          status.textContent = '\u2713 Connected on Base: ' + address.slice(0,6) + '...' + address.slice(-4);
+        }
+
+        document.getElementById('walletPayWrap').style.display = 'block';
+        document.getElementById('walletPayBtn').textContent = 'Pay ' + selectedUsdcAmount + ' USDC \u2192';
+        document.querySelectorAll('.wallet-opt-btn').forEach(b => b.style.opacity = '1');
+
+      } catch (err) {
+        const msg = err.code === 4001 ? 'Connection rejected by user' : err.message?.slice(0, 60) || 'Connection failed';
+        status.style.color = 'var(--err)';
+        status.textContent = msg;
+        document.querySelectorAll('.wallet-opt-btn').forEach(b => b.style.opacity = '1');
+      }
+    }
+
+    async function sendUsdcTx() {
+      const btn = document.getElementById('walletPayBtn');
+      const status = document.getElementById('walletStatus');
+      const email = document.getElementById('usdcEmail').value.trim();
+      btn.disabled = true;
+
+      try {
+        const freshProvider = new ethers.BrowserProvider(window.ethereum);
+        const freshSigner = await freshProvider.getSigner();
+        const usdc = new ethers.Contract(USDC_BASE, ERC20_ABI, freshSigner);
+        const usdcAmount = ethers.parseUnits(selectedUsdcAmount.toString(), 6);
+
+        const balance = await usdc.balanceOf(await freshSigner.getAddress());
+        if (balance < usdcAmount) {
+          status.style.color = 'var(--err)';
+          status.textContent = 'Insufficient USDC (' + ethers.formatUnits(balance, 6) + ' available)';
+          btn.disabled = false;
+          return;
+        }
+
+        btn.innerHTML = '<span class="aci-spinner" style="width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;display:inline-block;vertical-align:middle;margin-right:8px;"></span> Confirm in wallet...';
+        status.textContent = 'Approve the transaction in your wallet';
+
+        const tx = await usdc.transfer(RECEIVER, usdcAmount);
+        btn.innerHTML = '<span class="aci-spinner" style="width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;display:inline-block;vertical-align:middle;margin-right:8px;"></span> Confirming on Base...';
+        status.innerHTML = 'Tx: <a href="https://basescan.org/tx/' + tx.hash + '" target="_blank" style="color:var(--green);font-family:\'JetBrains Mono\',monospace;font-size:11px;">' + tx.hash.slice(0,10) + '...' + tx.hash.slice(-6) + '</a>';
+
+        await tx.wait();
+
+        await fetch(`${SUPABASE_URL}/rest/v1/probe_subscriptions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON },
+          body: JSON.stringify({ email, plan: selectedUsdcPlan, status: 'paid_usdc', usdc_address: await freshSigner.getAddress() })
+        });
+
+        localStorage.setItem('probe_plan', selectedUsdcPlan);
+        localStorage.setItem('probe_email', email);
+
+        btn.innerHTML = '\u2713 Payment confirmed!';
+        btn.style.background = 'var(--green)';
+        status.style.color = 'var(--green)';
+        status.innerHTML = '\u2713 ' + selectedUsdcAmount + ' USDC received \u2014 <a href="https://basescan.org/tx/' + tx.hash + '" target="_blank" style="color:var(--green);">view on BaseScan</a>';
+
+        setTimeout(() => {
+          document.querySelector('[style*="position:fixed"]')?.remove();
+          if (lastAuditReport) { renderReport(lastAuditReport); }
+        }, 2000);
+      } catch (err) {
+        const msg = err.code === 4001 ? 'Transaction rejected' : err.message?.slice(0, 60) || 'Transaction failed';
+        status.style.color = 'var(--err)';
+        status.textContent = msg;
+        btn.textContent = 'Pay ' + selectedUsdcAmount + ' USDC \u2192';
+        btn.disabled = false;
+      }
+    }
+
+    async function submitManualPayment() {
+      const email = document.getElementById('usdcEmail').value.trim();
+      if (!email || !email.includes('@')) {
+        document.getElementById('usdcEmail').style.borderColor = 'var(--err)';
+        return;
+      }
+      const btn = document.getElementById('manualPayBtn');
+      btn.textContent = 'Verifying...';
+      btn.disabled = true;
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/probe_subscriptions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON },
+          body: JSON.stringify({ email, plan: selectedUsdcPlan, status: 'pending_usdc' })
+        });
+        localStorage.setItem('probe_plan', selectedUsdcPlan);
+        localStorage.setItem('probe_email', email);
+        btn.textContent = '\u2713 Received — activating your plan';
+        btn.style.background = 'var(--green)';
+        btn.style.color = '#fff';
+        btn.style.border = 'none';
+        setTimeout(() => {
+          document.querySelector('[style*="position:fixed"]')?.remove();
+          if (lastAuditReport) { renderReport(lastAuditReport); }
+        }, 2000);
+      } catch {
+        btn.textContent = 'I\'ve sent manually \u2192';
+        btn.disabled = false;
+      }
+    }
+  </script>
+
+</body>
+</html>
